@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIE curriculum planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1b1516,#f1eceb);--mute:light-dark(#665c5e,#a99fa1);--line:light-dark(#ddd4d2,#3a3133);--col:light-dark(#f4efee,#1c1718);--card:light-dark(#ffffff,#272122);--mar:light-dark(#881c1c,#5e1414);--acc:light-dark(#881c1c,#ef9a9a);--err:light-dark(#c01418,#ff7474);--errbg:light-dark(#fdeaea,#3b1a1b);--warn:light-dark(#9a5b00,#f2b650);--warnbg:light-dark(#fff3d9,#3a2c12);--pre:light-dark(#1f5fa8,#86b8ff);--prebg:light-dark(#e9f1fb,#17212e);--dep:light-dark(#0b6f6a,#62d2c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--pre)}
+:focus-visible{outline:3px solid var(--pre);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--mar);color:#fff;padding-block:22px 20px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:700}
+.top p{margin:6px 0 0;color:#f3dede;font-size:15px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end}
+.big{font-size:34px;font-weight:700;line-height:1}
+.big small{font-size:17px;font-weight:600;color:#f3dede}
+.lab{font-size:14px;color:#f3dede}
+.bar{height:8px;width:200px;max-width:60vw;background:rgba(255,255,255,.25);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0}
+#issBtn{background:#fff;color:#881c1c;border:0;border-radius:6px;padding:10px 14px;font-weight:700;min-height:44px}
+#issBtn.clean{background:rgba(255,255,255,.18);color:#fff}
+</style>
+<header class="band top">
+  <div>
+    <h1>MIE curriculum planner</h1>
+    <p id="sub">Mechanical and Industrial Engineering</p>
+  </div>
+  <div class="stats">
+    <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="bar"><i id="sBar"></i></div></div>
+    <div id="gpaStat" hidden><div class="big" id="sGpa">0.00</div><div class="lab" id="sGpaL">GPA</div></div>
+    <div><div class="big" id="sEnd">Spring</div><div class="lab" id="sEndL">BS finishes</div></div>
+    <button id="issBtn" type="button" aria-expanded="false" aria-controls="issList">0 issues</button>
+  </div>
+</header>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}
+.tools button,.tools label.tg,.tools select{min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 12px;display:inline-flex;align-items:center;gap:6px}
+.tools button:hover,.tools label.tg:hover{border-color:var(--acc)}
+.tools select{font-weight:700;font-size:16px}
+.tools label.p41{font-weight:700;border-color:var(--acc)}
+.tools input[type=search],.tools input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px}
+#q{width:180px}
+#yr{width:90px}
+.tools .sp{flex:1}
+.tools .lbl{font-size:15px;color:var(--mute)}
+#saveSt{font-size:14px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);padding-block:8px 0;margin:0}
+#issList{padding-block:10px;border-bottom:1px solid var(--line);background:var(--errbg)}
+#issList ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px}
+#issList button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 10px;text-align:left;min-height:40px}
+#issList b{margin-right:6px}
+#issList .w b{color:var(--warn)}#issList .e b{color:var(--err)}
+</style>
+<div class="band tools">
+  <select id="prog" aria-label="Major"><option value="IE">Industrial Engineering</option><option value="ME">Mechanical Engineering</option></select>
+  <label class="tg p41"><input type="checkbox" id="p41"> Plan a 4+1 BS/MS</label>
+  <button type="button" data-act="undo" id="undoBtn">Undo</button>
+  <label class="tg"><input type="checkbox" id="allArrows"> All arrows</label>
+  <button type="button" data-act="add">Add course</button>
+  <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
+  <label class="lbl" for="yr">First term year</label><input type="number" id="yr" min="2000" max="2100" step="1">
+  <span class="sp"></span>
+  <label class="tg" title="Keeps your plan in this browser between visits. Leave off on shared computers."><input type="checkbox" id="remember"> Remember on this device</label>
+  <span id="saveSt">New plan, not saved</span>
+  <button type="button" data-act="savefile">Save plan file</button>
+  <button type="button" data-act="openfile">Open plan file</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  <button type="button" data-act="print">Print</button>
+  <button type="button" data-act="reset">Reset</button>
+</div>
+<div class="band" id="issList" hidden><ul id="issUl"></ul></div>
+<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Tap a course to edit it, its prerequisites, or its grade. Completed courses left in the unscheduled tray count as transfer or AP credit. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
+
+<style>
+#s41{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--prebg);padding-block:18px}
+#s41 h2{margin:0 0 4px;font-size:24px;line-height:1.1}
+.g41{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 32px;margin-top:10px}
+.verdict{font-size:20px;font-weight:700;line-height:1.25;margin:4px 0 8px}
+.verdict.ok{color:var(--pre)}.verdict.mid{color:var(--warn)}.verdict.bad{color:var(--err)}.verdict.none{color:var(--ink)}
+.gpaRow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.gpaRow input{width:110px;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px}
+.gpaRow span{font-size:14px;color:var(--mute)}
+.ck41{list-style:none;margin:0;padding:0}
+.ck41 li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ck41 li b{font-size:17px;line-height:1.3}
+.ck41 .y b{color:var(--pre)}.ck41 .n b{color:var(--err)}.ck41 .q b{color:var(--mute)}
+.ck41 small{display:block;color:var(--mute);font-size:14px}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0 2px}
+.meter i{display:block;height:100%;background:var(--pre)}
+.facts{font-size:15px;margin:0;padding-left:18px}
+.facts li{margin-bottom:4px}
+.src{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="band" id="s41" hidden aria-labelledby="h41">
+  <h2 id="h41">4+1 accelerated BS/MS</h2>
+  <div class="g41">
+    <div>
+      <div class="verdict none" id="verdict">Enter your GPA to check eligibility.</div>
+      <div class="gpaRow"><label for="gpa">Cumulative GPA from SPIRE</label><input type="number" id="gpa" min="0" max="4" step="0.01" inputmode="decimal" placeholder="e.g. 3.6"><span id="gpaNote"></span></div>
+      <ul class="ck41" id="ck41"></ul>
+    </div>
+    <div>
+      <div id="ms41"></div>
+      <ul class="facts">
+        <li><b>Fast-track:</b> cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. No GRE, letters, or personal statement.</li>
+        <li><b>GPA from 2.75 to 3.5:</b> you can still apply with a full application.</li>
+        <li>Admission is conditional on finishing the BS; fast-track also requires a BS cumulative GPA of 3.5 or higher.</li>
+        <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them can also count toward the BS. 600-level courses need instructor permission.</li>
+        <li>MS options: Mechanical Engineering, Industrial Engineering and Operations Research, Manufacturing Engineering, or Engineering Management.</li>
+      </ul>
+      <p class="src">Sources: <a href="https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs">MIE accelerated master's FAQ</a> and the <a href="https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html">Graduate Bulletin</a>. Rules can change; check with the MIE academic advisor.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.pool{margin-top:12px}
+.pool h2,.boardh{font-size:18px;margin:0 0 6px;font-weight:700}
+.pool h2 span{font-weight:400;color:var(--mute);font-size:15px;margin-left:6px}
+#pool{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:8px;border:2px dashed var(--line);border-radius:8px;align-content:flex-start}
+#pool .card{width:200px}
+#pool .empty{color:var(--mute);font-size:15px;align-self:center;padding:0 6px}
+</style>
+<section class="band pool">
+  <h2>Unscheduled <span id="poolCr"></span></h2>
+  <div id="pool" class="drop" data-list="pool"></div>
+</section>
+
+<style>
+#board{overflow-x:auto;margin-top:16px;padding-bottom:24px}
+#bin{position:relative;display:flex;gap:24px;align-items:stretch;min-width:max-content;padding-inline:max(4vw,16px);padding-top:4px}
+#arrows{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+.term{flex:1 0 176px;width:176px;max-width:240px;background:var(--col);border-radius:8px;display:flex;flex-direction:column;border:2px solid transparent}
+.term.ms{background:var(--prebg)}
+.term>header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;padding:8px 8px 4px}
+.term .tn{font-weight:700;font-size:17px;line-height:1.15;flex:1 0 100%}
+.term .tn small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.term .tn em{font-style:normal;color:var(--pre);font-weight:700}
+.term select{border:1px solid var(--line);background:var(--card);border-radius:5px;font-size:14px;padding:4px 2px;min-height:32px;flex:1}
+.term header button{border:1px solid var(--line);background:var(--card);border-radius:5px;width:32px;height:32px;padding:0;font-size:18px;line-height:1}
+.term .list{flex:1;display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;min-height:140px}
+.term .tmsg{font-size:13px;line-height:1.3;padding:0 8px}.term .tmsg div{padding-top:4px}
+.term .tmsg .e{color:var(--err)}.term .tmsg .w{color:var(--warn)}
+.term.d-ok{border-color:var(--pre)}
+.term.d-no{border-color:var(--err);background:var(--errbg)}
+.term.d-meh{border-color:var(--warn);background:var(--warnbg)}
+.addT{flex:0 0 120px;border:2px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-weight:600;min-height:140px}
+.addT:hover{border-color:var(--acc);color:var(--acc)}
+</style>
+<h2 class="band boardh">Plan</h2>
+<div id="board"><div id="bin"><svg id="arrows" aria-hidden="true"></svg></div></div>
+
+<style>
+.card{position:relative;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 8px 6px 36px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.card:hover{border-color:var(--mute)}
+.card .ck{position:absolute;left:0;top:0;width:34px;height:40px;display:grid;place-items:center;cursor:pointer}
+.card .ck input{width:19px;height:19px;accent-color:#881c1c;cursor:pointer;margin:0}
+.card .cc{font-weight:700;font-size:16px;line-height:1.2}
+.card .ct{font-size:13px;line-height:1.25;color:var(--mute);margin-top:1px}
+.card .cm{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
+.card .cm .t{border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.card .cm .g{border-color:var(--pre);color:var(--pre);font-weight:600}
+.card .cm .gr{color:var(--ink);font-weight:700}
+.card .cm .f{margin-left:auto;font-weight:700;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;color:#fff}
+.card.err{border-color:var(--err);background:var(--errbg)}.card.err .f{background:var(--err)}
+.card.warn{border-color:var(--warn);background:var(--warnbg)}.card.warn .f{background:var(--warn)}
+.card.done .cc{text-decoration:line-through;text-decoration-thickness:1px;color:var(--mute)}
+.card.done{background:var(--col)}
+.card.sel{outline:3px solid var(--acc);outline-offset:1px}
+.card.pre{outline:2px solid var(--pre);outline-offset:1px}
+.card.dep{outline:2px dashed var(--dep);outline-offset:1px}
+.card.dim{opacity:.3}
+.card.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.25);transform:rotate(1.5deg);cursor:grabbing;margin:0}
+.ph{border:2px dashed var(--acc);border-radius:7px;background:transparent;flex:none}
+#pool .ph{width:200px}
+body.dragging,body.dragging *{cursor:grabbing!important}
+</style>
+
+<style>
+#panel{position:fixed;z-index:40;top:0;right:0;bottom:0;width:360px;max-width:100%;background:var(--bg);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);overflow-y:auto;padding:16px 18px 28px}
+@media(min-width:1000px){body.open .top,body.open .tools,body.open #issList,body.open .hint,body.open #s41,body.open .pool,body.open .boardh,body.open #board{margin-right:360px}}
+@media(max-width:700px){#panel{top:auto;width:100%;max-height:72vh;border-left:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18)}}
+#panel .ph2{display:flex;align-items:center;gap:8px}
+#panel h2{margin:0;font-size:26px;line-height:1.1;flex:1}
+#panel h3{font-size:15px;margin:16px 0 6px}
+#panel label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+#panel input:not([type=checkbox]),#panel select,#panel textarea{display:block;width:100%;margin-top:3px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 10px;font-size:16px;min-height:42px}
+#panel textarea{min-height:70px;resize:vertical}
+#panel .f2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+#panel .dn{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;font-weight:600;min-height:44px}
+#panel .dn input{width:22px;height:22px;accent-color:#881c1c}
+#panel .gnote{background:var(--prebg);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px}
+#panel .gnote .dn{font-size:15px;min-height:36px;margin:0}
+.x{border:1px solid var(--line);background:var(--card);border-radius:6px;width:44px;height:44px;font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip{display:inline-flex;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.chip button{border:0;background:none;padding:6px 9px;min-height:36px}
+.chip button+button{border-left:1px solid var(--line);color:var(--mute)}
+.chip.bad{border-color:var(--err);background:var(--errbg)}
+.chip.ok button:first-child::after{content:" \2713";color:var(--mute)}
+.none{color:var(--mute);font-size:14px}
+.pis{margin:10px 0 0;padding:0;list-style:none}
+.pis li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:15px}
+.pis .e{background:var(--errbg);color:var(--err)}.pis .w{background:var(--warnbg);color:var(--warn)}
+.del{margin-top:22px;border:1px solid var(--err);color:var(--err);background:none;border-radius:6px;padding:8px 14px;min-height:44px}
+</style>
+<aside id="panel" hidden aria-label="Course details"></aside>
+
+<style>
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:10px;padding:22px;width:min(580px,100%);max-height:90vh;overflow:auto}
+.mbox h2{margin:0 0 8px;font-size:24px;line-height:1.15}
+.mbox p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
+.mrow button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
+.mrow .pri{background:#881c1c;border-color:#881c1c;color:#fff;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.pick button{min-height:88px;border:2px solid var(--line);background:var(--card);border-radius:8px;padding:12px;text-align:left;font-size:19px;font-weight:700;line-height:1.2}
+.pick button small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:4px}
+.pick button:hover{border-color:var(--acc)}
+</style>
+<div id="modal" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+
+<style>
+@media print{.tools,.hint,#issList,#panel,#modal,.addT,.term header select,.term header button,#arrows,.gpaRow input,.src{display:none!important}
+.pool:has(.empty){display:none}
+.top{background:none;color:#000;padding-block:0 8px}.top p,.lab,.big small{color:#333}.bar,#issBtn{display:none}
+#s41{background:none;break-inside:avoid}
+#board{overflow:visible}#bin{flex-wrap:wrap;min-width:0;gap:10px}.term{flex:1 0 23%;max-width:none;break-inside:avoid;background:none;border:1px solid #999}
+.card{box-shadow:none;break-inside:avoid}body.open .top,body.open .pool,body.open .boardh,body.open #board,body.open #s41{margin-right:0}}
+</style>
+
+<script>
+{
+/* ---------- curricula (edit here when a flowchart is revised) ----------
+   [id, code, title, credits, offered ('F' fall only, 'S' spring only, '' both),
+    prerequisites (earlier term), concurrent prerequisites (same term or earlier), default note] */
+const PROGS={
+IE:{name:'Industrial Engineering',rev:'7/20/2026',excl:[],
+courses:[
+['phys151','PHYS 151','Physics I: Forces, Energy, Work',4,'',[],['math131']],
+['math131','MATH 131','Calculus I: Differential Calculus',4,'',[],[]],
+['engin113','ENGIN 113','Intro to Mechanical & Industrial Engineering',3,'F',[],[]],
+['econ','ECON 103/104','Intro to Micro or Macro Economics',4,'',[],[]],
+['engin191','ENGIN 191','First Year Seminar',1,'F',[],[]],
+['mie123','MIE 123','Engineering Economics',3,'S',[],[]],
+['cs119','CS 119','Intro to Programming (Python)',3,'',[],['math131']],
+['math132','MATH 132','Calculus II: Integral Calculus',4,'',['math131'],[]],
+['chem111','CHEM 111','Chemistry I',4,'',[],[]],
+['englwp112','ENGLWP 112','College Writing',3,'',[],[]],
+['phys152','PHYS 152','Physics II: Electricity and Magnetism',4,'',['phys151'],[]],
+['mie210','MIE 210','Statics',3,'',['phys151','math132'],[]],
+['math233','MATH 233','Calculus III: Vector Calculus',4,'',['math132'],[]],
+['mie272','MIE 272','Fundamentals of Data Visualization',3,'F',[],[]],
+['sw','SW DG/DU','Social World requirement (not HS)',4,'',[],[]],
+['math235','MATH 235','Linear Algebra',3,'',[],[]],
+['mie211','MIE 211','Strength of Materials I',3,'',['mie210'],[]],
+['mie273','MIE 273','Probability and Statistics for Engineers',3,'',['math132'],[]],
+['mie201','MIE 201','Intro to Materials Science',3,'',['chem111'],[]],
+['mie395c','MIE 395C','Seminar: IE Professionalism',1,'S',[],[]],
+['mie379','MIE 379','Deterministic Operations Research',3,'F',['math235'],[]],
+['math331','MATH 331','Calculus IV: Differential Equations',3,'',[],[]],
+['mie375','MIE 375','Manufacturing Processes',3,'',['mie211','mie201'],[]],
+['mie380','MIE 380','Stochastic Operations Research',3,'F',['mie273'],[]],
+['engin351','ENGIN 351','Junior Year Technical Writing',3,'',[],[]],
+['te1','IE TechE','Tech elective',3,'',[],[]],
+['mie373','MIE 373','Intro to Simulation Methods',3,'S',['mie273'],[]],
+['mie360','MIE 360','Human Factors Engineering I',3,'S',[],[]],
+['te2','IE TechE','Tech elective',3,'',[],[]],
+['hs','HS DG/DU','Social World requirement',4,'',[],[]],
+['ece361','ECE 361','Intro to Electrical Engineering',3,'',['phys152'],[]],
+['te3','IE TechE','Tech elective',3,'',[],[]],
+['mie422','MIE 422','Statistical Quality Control',3,'F',['mie273'],[]],
+['mie492','MIE 492','Senior Seminar for IEs',1,'F',[],[]],
+['bios','BioS Elec','Biological Science requirement',4,'',[],[]],
+['ieelec','IE Elec','IE elective',3,'',[],[]],
+['freeelec','Free Elec','Free elective',3,'',[],[]],
+['mie477','MIE 477','Production Planning and Control',3,'S',['mie273'],[]],
+['mie478','MIE 478','IE Capstone Design',3,'S',['mie492'],[]],
+['alat','AL/AT DG/DU','Social World requirement',4,'',[],[]]],
+terms:[['phys151','math131','engin113','econ','engin191'],['mie123','cs119','math132','chem111','englwp112'],['phys152','mie210','math233','mie272','sw'],['math235','mie211','mie273','mie201','mie395c'],['mie379','math331','mie375','mie380','engin351'],['te1','mie373','mie360','te2','hs'],['ece361','te3','mie422','mie492','bios'],['ieelec','freeelec','mie477','mie478','alat']]},
+ME:{name:'Mechanical Engineering',rev:'7/14/2026',
+excl:[['mie302','mie313','MIE 302 and MIE 313 in the same term need department permission']],
+courses:[
+['phys151','PHYS 151','Physics I: Forces, Energy, Work',4,'',[],['math131']],
+['engin113','ENGIN 113','Intro to Mechanical & Industrial Engineering',3,'F',[],[]],
+['math131','MATH 131','Calculus I: Differential Calculus',4,'',[],[]],
+['engin191','ENGIN 191','First Year Seminar',1,'F',[],[]],
+['hs','HS DG/DU','Social World requirement',4,'',[],[]],
+['phys152','PHYS 152','Physics II: Electricity and Magnetism',4,'',['phys151'],[]],
+['mie124','MIE 124','Computational Approaches to Engineering Problems',3,'S',[],['math131']],
+['math132','MATH 132','Calculus II: Integral Calculus',4,'',['math131'],[]],
+['chem111','CHEM 111','Chemistry I',4,'',[],[]],
+['englwp112','ENGLWP 112','College Writing',3,'',[],[]],
+['mie230','MIE 230','Thermodynamics I',3,'',['mie124','math132'],['math233']],
+['math233','MATH 233','Calculus III: Vector Calculus',4,'',['math132'],[]],
+['mie210','MIE 210','Statics',3,'',['phys151','math132'],[]],
+['mie201','MIE 201','Intro to Materials Science',3,'',['chem111'],[]],
+['sb','SB DG/DU','Social World requirement',4,'',[],[]],
+['mie310','MIE 310','Dynamics',3,'',['mie210','math233'],[]],
+['math331','MATH 331','Calculus IV: Differential Equations',3,'',[],[]],
+['mie211','MIE 211','Strength of Materials I',3,'',['mie210'],[]],
+['mie273','MIE 273','Probability and Statistics for Engineers',3,'',['math132'],[]],
+['alat','AL/AT DG/DU','Social World requirement',4,'',[],[]],
+['mie340','MIE 340','Fluid Mechanics I',3,'',['mie230','math233'],['mie310']],
+['ece361','ECE 361','Fundamentals of Electrical Engineering',3,'',['phys152'],[]],
+['mie375','MIE 375','Manufacturing Processes',3,'',['mie211','mie201'],[]],
+['mie313','MIE 313','Design of Mechanical Components',3,'',['mie211'],[],'Flowchart scheduling option: if you cannot take MIE 313 in semester 5, take MIE 302 instead, then MIE 313 in semester 6, move MIE 413 to semester 7, and take an elective in semester 6.'],
+['mie395a','MIE 395A','Seminar: Engineering Professionalism for MEs',1,'F',[],[]],
+['mie354','MIE 354','Heat Transfer',3,'',['mie340'],[]],
+['mie344','MIE 344','Modeling and Analysis of System Dynamics',3,'',['mie310','math331'],[]],
+['mie413','MIE 413','Design of Mechanical Assemblies',3,'',['mie313'],[]],
+['mie302','MIE 302','Mechanical Engineering Laboratory I',3,'',['mie201','mie211','mie273'],[],'See the scheduling option note on MIE 313.'],
+['engin351','ENGIN 351','Junior Year Technical Writing',3,'',[],[]],
+['mete1','ME TechE','ME technical elective',3,'',[],[]],
+['mete2','ME TechE','ME technical elective',3,'',[],[]],
+['mie402','MIE 402','Mechanical Engineering Laboratory II',4,'',['mie302','mie340','mie344'],[]],
+['mieel1','MIE Elec','MIE elective',3,'',[],[]],
+['bios','BioS Elec','Biological Science requirement',4,'',[],[]],
+['mete3','ME TechE','ME technical elective',3,'',[],[]],
+['mieel2','MIE Elec','MIE elective',3,'',[],[]],
+['mie415','MIE 415','Design of Mechanical Systems I',3,'',['mie302','mie313','mie344','mie354','mie375'],['mie413']],
+['sw','SW DG/DU','Social World requirement (not HS)',4,'',[],[]]],
+terms:[['phys151','engin113','math131','engin191','hs'],['phys152','mie124','math132','chem111','englwp112'],['mie230','math233','mie210','mie201','sb'],['mie310','math331','mie211','mie273','alat'],['mie340','ece361','mie375','mie313','mie395a'],['mie354','mie344','mie413','mie302','engin351'],['mete1','mete2','mie402','mieel1','bios'],['mete3','mieel2','mie415','sw']]}
+};
+const ORD={Winter:0,Spring:1,Summer:2,Fall:3};
+const SEAS=['Fall','Winter','Spring','Summer'];
+const NEXT_END={Fall:'Spring',Spring:'Fall',Summer:'Fall',Winter:'Spring'};
+const NEXT_INS={Fall:'Spring',Winter:'Spring',Spring:'Summer',Summer:'Fall'};
+const GP={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0};
+const LS='mie-planner-v2',LSUI='mie-planner-ui';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=code=>{const m=String(code).match(/(\d{3})/);return m?+m[1]:0};
+const isGrad=code=>{const n=num(code);return n>=500&&n<800};
+const crOf=ids=>ids.reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+const tid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+function defaults(prog){
+  const P=PROGS[prog]||PROGS.IE,courses={};
+  P.courses.forEach(([id,code,title,cr,off,pre,co,note])=>courses[id]={code,title,cr,off,pre:[...pre],co:[...co],done:false,note:note||'',grade:'',bs:true,req:true});
+  return {v:2,prog:PROGS[prog]?prog:'IE',start:new Date().getFullYear(),courses,terms:P.terms.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:[...l]})),pool:[],p41:false,gpa:'',savedAt:0};
+}
+function valid(s){return s&&typeof s==='object'&&s.courses&&typeof s.courses==='object'&&Array.isArray(s.terms)&&Array.isArray(s.pool)&&s.terms.every(t=>t&&Array.isArray(t.list)&&ORD[t.season]!==undefined)}
+function clean(s){
+  if(!s.prog||!PROGS[s.prog])s.prog='IE';
+  const seen=new Set();
+  const keep=id=>s.courses[id]&&!seen.has(id)&&seen.add(id);
+  s.terms.forEach(t=>{t.list=t.list.filter(keep);if(!t.id)t.id=tid();t.ms=!!t.ms});
+  s.pool=s.pool.filter(keep);
+  Object.keys(s.courses).forEach(id=>{const c=s.courses[id];
+    c.pre=(c.pre||[]).filter(p=>s.courses[p]&&p!==id);c.co=(c.co||[]).filter(p=>s.courses[p]&&p!==id);c.cr=+c.cr||0;
+    c.code=String(c.code||'');c.title=String(c.title||'');c.note=String(c.note||'');c.done=!!c.done;
+    if(!GP.hasOwnProperty(c.grade))c.grade='';
+    if(c.req===undefined)c.req=!/^c[0-9a-z]{6,}$/.test(id);
+    if(c.bs===undefined)c.bs=c.req;
+    if(!seen.has(id))s.pool.push(id)});
+  /* earlier IE files read MIE 273 as needing MATH 233; the catalog lists MATH 132 */
+  const m=s.courses.mie273;if(s.prog==='IE'&&m&&m.pre.length===1&&m.pre[0]==='math233'&&s.courses.math132)m.pre=['math132'];
+  if(!s.start)s.start=new Date().getFullYear();
+  s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=2;
+  return s;
+}
+
+let S=null,ui={all:false,remember:false};
+try{ui=Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
+let fromDevice=false;
+if(ui.remember){try{const j=localStorage.getItem(LS);if(j){const s=JSON.parse(j);if(valid(s)){S=clean(s);fromDevice=true}}}catch(e){}}
+if(!S)S=defaults('IE');
+let sel=null,V=null,hist=[],drag=null,pend=null,q='';
+const P=()=>PROGS[S.prog];
+
+/* ---------- persistence ---------- */
+let dirty=false;
+function setSt(t){$('saveSt').textContent=t}
+function saveUi(){try{localStorage.setItem(LSUI,JSON.stringify(ui))}catch(e){}}
+function save(){
+  dirty=true;
+  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S));setSt('Changes kept on this device')}catch(e){setSt('Unsaved changes')}}
+  else setSt('Unsaved changes: save a plan file to keep them');
+}
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function saveFile(){
+  const blob=new Blob([JSON.stringify({app:'mie-curriculum-planner',...S},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=S.prog+' plan '+today()+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  dirty=false;setSt('Plan file saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+}
+addEventListener('beforeunload',e=>{if(dirty&&!ui.remember){e.preventDefault();e.returnValue=''}});
+
+/* ---------- state changes ---------- */
+function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fn();S.savedAt=Date.now();render();save()}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
+function where(id){if(S.pool.includes(id))return S.pool;for(const t of S.terms)if(t.list.includes(id))return t.list;return null}
+function moveTo(id,listId,idx){
+  const from=where(id);if(from)from.splice(from.indexOf(id),1);
+  const to=listId==='pool'?S.pool:(S.terms.find(t=>t.id===listId)||{}).list;if(!to)return;
+  if(idx==null||idx>to.length)idx=to.length;to.splice(idx,0,id);
+}
+function labels(){let y=+S.start||2026,prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
+function yearOf(lbl){return +String(lbl).split(' ').pop()}
+function deps(id){return Object.keys(S.courses).filter(k=>S.courses[k].pre.includes(id)||S.courses[k].co.includes(id))}
+function termCr(t){return crOf(t.list)}
+function set41(on){
+  S.p41=on;
+  if(on&&!S.terms.some(t=>t.ms)){let s=S.terms.length?S.terms[S.terms.length-1].season:'Spring';for(let k=0;k<3;k++){s=NEXT_INS[s];S.terms.push({id:tid(),season:s,list:[],ms:true})}}
+  if(!on){S.terms.filter(t=>t.ms).forEach(t=>S.pool.push(...t.list));S.terms=S.terms.filter(t=>!t.ms)}
+}
+
+/* ---------- validation ---------- */
+function regTerms(){const r=[];S.terms.forEach((t,i)=>{if(!t.ms&&(t.season==='Fall'||t.season==='Spring'))r.push(i)});return r}
+function check(){
+  const pos={};S.pool.forEach(id=>pos[id]=-1);S.terms.forEach((t,i)=>t.list.forEach(id=>pos[id]=i));
+  const iss={},bad=new Set(),tIss=S.terms.map(()=>[]),gIss=[];
+  const add=(id,t,m)=>(iss[id]=iss[id]||[]).push({t,m});
+  for(const id of Object.keys(S.courses)){
+    const c=S.courses[id],ti=pos[id];
+    if(ti===undefined||ti<0||c.done)continue;
+    const chk=(p,co)=>{
+      const pc=S.courses[p];if(!pc||pc.done)return;const pt=pos[p];
+      if(pt===undefined||pt<0){add(id,'e','Needs '+pc.code+(co?' (or concurrently)':'')+', which is not scheduled');bad.add(p+'>'+id);return}
+      if(co?pt>ti:pt>=ti){add(id,'e',co?pc.code+' must be taken the same term or earlier':pc.code+' must be completed in an earlier term');bad.add(p+'>'+id)}
+    };
+    c.pre.forEach(p=>chk(p,false));c.co.forEach(p=>chk(p,true));
+    const s=S.terms[ti].season;
+    if(c.off==='F'&&s!=='Fall')add(id,'w','Usually offered in fall only');
+    if(c.off==='S'&&s!=='Spring')add(id,'w','Usually offered in spring only');
+    if(S.p41&&S.terms[ti].ms&&c.bs)add(id,'e','BS requirement placed in the MS year; the BS must be finished first');
+  }
+  for(const [a,b,m] of P().excl){if(S.courses[a]&&S.courses[b]&&!S.courses[a].done&&!S.courses[b].done&&pos[a]>=0&&pos[a]===pos[b]){add(a,'w',m);add(b,'w',m)}}
+  S.terms.forEach((t,i)=>{const cr=termCr(t),open=t.list.filter(id=>!S.courses[id].done).length;
+    if(t.ms)return;
+    if(cr>19)tIss[i].push({t:'w',m:cr+' credits is above the usual 19 limit'});
+    else if(cr>0&&cr<12&&open&&(t.season==='Fall'||t.season==='Spring'))tIss[i].push({t:'w',m:'Below full time (12 credits)'});
+  });
+  const V0={pos,iss,bad,tIss,gIss};
+  if(S.p41){const f=facts41(V0);
+    if(f.dbl.length>2)gIss.push({t:'e',m:f.dbl.length+' graduate courses double count toward the BS; the limit is 2'});
+    if(f.grads.length>4)gIss.push({t:'w',m:f.grads.length+' graduate courses taken before the MS year; at most 4 transfer'});
+  }
+  return V0;
+}
+function placeCheck(id,ti){
+  const c=S.courses[id],pos=V.pos,e=[],w=[];
+  for(const [arr,co] of [[c.pre,false],[c.co,true]])for(const p of arr){
+    const pc=S.courses[p];if(!pc||pc.done)continue;const pt=pos[p];
+    if(pt===undefined||pt<0)e.push(pc.code+' not scheduled');
+    else if(co?pt>ti:pt>=ti)e.push('Needs '+pc.code+' first');
+  }
+  for(const d of deps(id)){
+    const dc=S.courses[d];if(dc.done||d===id)continue;const dt=pos[d];if(dt===undefined||dt<0)continue;
+    const co=dc.co.includes(id)&&!dc.pre.includes(id);
+    if(co?dt<ti:dt<=ti)e.push(dc.code+' would be too early');
+  }
+  if(S.p41&&S.terms[ti].ms&&c.bs&&!c.done)e.push('BS course in MS year');
+  const s=S.terms[ti].season;
+  if(c.off==='F'&&s!=='Fall')w.push('Fall only');
+  if(c.off==='S'&&s!=='Spring')w.push('Spring only');
+  return e.length?{k:'no',m:e[0]+(e.length>1?' (+'+(e.length-1)+')':'')}:w.length?{k:'meh',m:w[0]}:{k:'ok',m:''};
+}
+
+/* ---------- 4+1 ---------- */
+function gpaOf(ids){let p=0,c=0;ids.forEach(id=>{const x=S.courses[id];if(x&&x.done&&x.grade&&GP[x.grade]!==undefined&&x.cr>0){p+=GP[x.grade]*x.cr;c+=+x.cr}});return c?{g:p/c,cr:c}:null}
+function facts41(VV){
+  const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=reg.length>6?reg[6]:-1;
+  const bsTerm=i=>i>=0&&!S.terms[i].ms;
+  const ids=Object.keys(S.courses);
+  const grads=ids.filter(id=>{const p=pos[id];return isGrad(S.courses[id].code)&&(bsTerm(p)||(p===-1&&S.courses[id].done))});
+  const dbl=grads.filter(id=>S.courses[id].bs),tr=grads.filter(id=>!S.courses[id].bs);
+  const msIds=S.terms.flatMap(t=>t.ms?t.list:[]);
+  const transferCr=crOf(grads.slice(0,4)),msCr=transferCr+crOf(msIds);
+  const late300=ids.filter(id=>{const c=S.courses[id];return c.req&&/^MIE\s*3\d\d/i.test(c.code)&&!c.done&&!(pos[id]>=0&&pos[id]<=jEnd)});
+  const bsLate=ids.filter(id=>{const c=S.courses[id];return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
+  const unsched=ids.filter(id=>{const c=S.courses[id];return c.bs&&c.req&&!c.done&&pos[id]===-1});
+  let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>S.courses[id].bs))lastBS=i});
+  const jrIds=ids.filter(id=>pos[id]>=0&&pos[id]<=jEnd);
+  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS,jrGpa:gpaOf(jrIds),allGpa:gpaOf(ids)};
+}
+function render41(){
+  const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
+  const f=facts41(V),L=labels();
+  const man=parseFloat(S.gpa),hasMan=!isNaN(man)&&man>=0&&man<=4.001;
+  const est=f.jrGpa||f.allGpa;
+  const g=hasMan?man:(est?est.g:null);
+  $('gpaNote').textContent=hasMan?'Using the GPA you entered.':est?`Estimated ${est.g.toFixed(2)} from ${est.cr} graded credits in this plan. SPIRE is the official number.`:'Or add grades to completed courses.';
+  const planOk=f.late300.length===0&&f.dbl.length<=2&&f.grads.length<=4&&f.bsLate.length===0;
+  let v,cls;
+  if(g===null){v='Enter your GPA to see whether you qualify.';cls='none'}
+  else if(g>=3.5){v=planOk?`GPA ${g.toFixed(2)}: fast-track eligible, and this plan fits the 4+1 rules.`:`GPA ${g.toFixed(2)} meets fast-track, but the plan needs the changes marked below.`;cls=planOk?'ok':'mid'}
+  else if(g>=2.75){v=`GPA ${g.toFixed(2)}: you can apply with a full application. Fast-track needs 3.5.`;cls='mid'}
+  else{v=`GPA ${g.toFixed(2)} is below the 2.75 the department lists for applying. Talk to the MIE academic advisor.`;cls='bad'}
+  const vd=$('verdict');vd.textContent=v;vd.className='verdict '+cls;
+  const item=(ok,t,sub)=>`<li class="${ok===null?'q':ok?'y':'n'}"><b>${ok===null?'?':ok?'\u2713':'\u2717'}</b><span>${t}${sub?`<small>${sub}</small>`:''}</span></li>`;
+  const codes=a=>a.map(id=>esc(S.courses[id].code)).join(', ');
+  const jl=f.jEnd>=0?esc(L[f.jEnd]):'junior spring';
+  const basis=!hasMan&&est&&est.cr<30?`Fast-track GPA must be based on at least 30 credits; this estimate uses ${est.cr}.`:'';
+  const appT=f.sFall>=0?L[f.sFall]:'fall of senior year';
+  let dl='';if(f.lastBS>=0){const lb=L[f.lastBS],y=yearOf(lb);dl=S.terms[f.lastBS].season==='Fall'?`Finishing the BS in ${lb}: apply by October 1, ${y}, for a spring start.`:`Finishing the BS in ${lb}: apply by January 15, ${y}, for a fall start.`}
+  $('ck41').innerHTML=[
+    item(g===null?null:g>=3.5,'GPA of 3.5 or higher at the end of junior year',basis),
+    item(f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''),
+    item(f.dbl.length<=2,`Graduate courses double counted toward the BS: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl):'Rename a technical elective to a 500 or 600 level course (for example MIE 550) to use one.'),
+    item(f.grads.length<=4,`Graduate courses transferring to the MS: ${f.grads.length} of 4`,f.tr.length?'MS only: '+codes(f.tr):''),
+    item(f.bsLate.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''),
+    item(null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl))
+  ].join('');
+  const pct=Math.min(100,f.msCr/30*100);
+  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">Counts up to 4 transferred graduate courses plus everything in the MS-year terms. 30 credits is assumed from the program's course counts; confirm in the MIE Graduate Handbook.</p>`;
+  const pg=$('gpa');if(document.activeElement!==pg)pg.value=S.gpa;
+}
+
+/* ---------- rendering ---------- */
+function card(id){
+  const c=S.courses[id],is=V.iss[id]||[],e=is.some(x=>x.t==='e'),w=!e&&is.length;
+  const rel=[];
+  if(sel){if(id===sel)rel.push('sel');else{const s=S.courses[sel];if(s&&(s.pre.includes(id)||s.co.includes(id)))rel.push('pre');if(c.pre.includes(sel)||c.co.includes(sel))rel.push('dep')}}
+  if(q&&!(c.code+' '+c.title).toLowerCase().includes(q))rel.push('dim');
+  const tags=[];
+  if(c.off)tags.push(`<span class="t">${c.off==='F'?'Fall':'Spring'}</span>`);
+  if(isGrad(c.code))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
+  if(c.done&&c.grade)tags.push(`<span class="gr">${esc(c.grade)}</span>`);
+  return `<div class="card${e?' err':w?' warn':''}${c.done?' done':''} ${rel.join(' ')}" data-id="${esc(id)}" tabindex="0" aria-label="${esc(c.code+', '+c.title+', '+c.cr+' credits'+(c.done?', done':'')+(c.grade?', grade '+c.grade:'')+(is.length?', '+is.map(x=>x.m).join('; '):''))}">
+<label class="ck" title="Mark done"><input type="checkbox" data-done="${esc(id)}"${c.done?' checked':''} aria-label="Done: ${esc(c.code)}"></label>
+<div class="cc">${esc(c.code)}</div><div class="ct">${esc(c.title)}</div>
+<div class="cm"><span>${esc(c.cr)} cr</span>${tags.join('')}${e||w?'<span class="f" aria-hidden="true">!</span>':''}</div></div>`;
+}
+function renderBoard(){
+  V=check();
+  const L=labels();
+  $('pool').innerHTML=S.pool.length?S.pool.map(card).join(''):'<span class="empty">Nothing unscheduled. Drag a course here to take it off the plan.</span>';
+  const pc=crOf(S.pool),pd=crOf(S.pool.filter(id=>S.courses[id].done));
+  $('poolCr').textContent=S.pool.length?`${S.pool.length} course${S.pool.length>1?'s':''}, ${pc} cr${pd?', '+pd+' cr as transfer/AP':''}`:'';
+  const bin=$('bin'),svg=$('arrows');
+  bin.innerHTML='';bin.appendChild(svg);
+  let n=0;
+  bin.insertAdjacentHTML('beforeend',S.terms.map((t,i)=>{if(!t.ms)n++;return `<section class="term${t.ms?' ms':''}" data-ti="${i}">
+<header><div class="tn">${esc(L[i])}<small>${t.ms?'<em>MS year</em>':'Term '+n} &middot; ${termCr(t)} cr</small></div>
+<select data-season="${i}" aria-label="Season for ${esc(L[i])}">${SEAS.map(s=>`<option${s===t.season?' selected':''}>${s}</option>`).join('')}</select>
+<button type="button" data-ins="${i}" aria-label="Insert a term after ${esc(L[i])}" title="Insert term after">+</button>
+<button type="button" data-rmt="${i}" aria-label="Remove ${esc(L[i])}" title="Remove term (courses go to Unscheduled)">&times;</button></header>
+<div class="tmsg">${V.tIss[i].map(x=>`<div class="${x.t}">${esc(x.m)}</div>`).join('')}</div>
+<div class="list drop" data-list="${t.id}">${t.list.map(card).join('')}</div></section>`}).join('')+'<button type="button" class="addT" data-act="addterm">+ Add term</button>');
+  requestAnimationFrame(drawArrows);
+}
+function renderStats(){
+  const all=Object.values(S.courses),tot=all.filter(c=>c.bs).reduce((a,c)=>a+(+c.cr||0),0),dn=all.filter(c=>c.done&&c.bs).reduce((a,c)=>a+(+c.cr||0),0);
+  $('sub').textContent=`${P().name} curriculum (department flowchart revised ${P().rev})`;
+  $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
+  $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
+  const ga=gpaOf(Object.keys(S.courses));$('gpaStat').hidden=!ga;
+  if(ga){$('sGpa').textContent=ga.g.toFixed(2);$('sGpaL').textContent=`GPA from ${ga.cr} graded cr`}
+  const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
+  $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
+  $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
+  const list=[];
+  S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push({id,...x,where:L[i]})));V.tIss[i].forEach(x=>list.push({id:null,...x,where:L[i]}))});
+  V.gIss.forEach(x=>list.push({id:null,...x,where:'4+1'}));
+  const ne=list.filter(x=>x.t==='e').length,nw=list.length-ne;
+  const b=$('issBtn');
+  b.textContent=list.length?`${ne} conflict${ne===1?'':'s'}, ${nw} warning${nw===1?'':'s'}`:'No conflicts';
+  b.classList.toggle('clean',!list.length);
+  $('issUl').innerHTML=list.length?list.map(x=>`<li class="${x.t}"><button type="button" ${x.id?`data-go="${esc(x.id)}"`:''}><b>${x.id?esc(S.courses[x.id].code):esc(x.where)}</b>${esc(x.m)}${x.id?' ('+esc(x.where)+')':''}</button></li>`).join(''):'<li>No conflicts in the current plan.</li>';
+  if(!list.length&&!$('issList').hidden){$('issList').hidden=true;b.setAttribute('aria-expanded','false')}
+  $('undoBtn').disabled=!hist.length;
+  $('yr').value=S.start;$('prog').value=S.prog;$('p41').checked=S.p41;
+  $('allArrows').checked=!!ui.all;$('remember').checked=!!ui.remember;
+}
+function chips(arr,kind){
+  if(!arr.length)return '<span class="none">None</span>';
+  return arr.map(p=>{const c=S.courses[p];const b=V.bad.has(kind==='dep'?sel+'>'+p:p+'>'+sel);
+    return `<span class="chip${b?' bad':c.done?' ok':''}"><button type="button" data-go="${esc(p)}">${esc(c.code)}</button>${kind!=='dep'?`<button type="button" data-rm="${kind}:${esc(p)}" aria-label="Remove ${esc(c.code)}">&times;</button>`:''}</span>`}).join('');
+}
+function opts(excl){return Object.keys(S.courses).filter(k=>k!==sel&&!excl.includes(k)).sort((a,b)=>S.courses[a].code.localeCompare(S.courses[b].code)).map(k=>`<option value="${esc(k)}">${esc(S.courses[k].code)}: ${esc(S.courses[k].title)}</option>`).join('')}
+function renderPanel(){
+  const p=$('panel');
+  if(!sel||!S.courses[sel]){p.hidden=true;document.body.classList.remove('open');return}
+  p.hidden=false;document.body.classList.add('open');
+  const c=S.courses[sel],L=labels(),cur=where(sel)===S.pool?'pool':(S.terms.find(t=>t.list.includes(sel))||{}).id,is=V.iss[sel]||[];
+  p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(c.code)}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
+<label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>
+${c.done?`<label>Grade (optional, used for the GPA estimate)<select id="d-grade"><option value="">No grade / pass</option>${Object.keys(GP).map(g=>`<option${c.grade===g?' selected':''}>${g}</option>`).join('')}</select></label>`:''}
+${is.length?`<ul class="pis">${is.map(x=>`<li class="${x.t}">${esc(x.m)}</li>`).join('')}</ul>`:''}
+<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div>
+<label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>
+${isGrad(c.code)||!c.req?`<div class="gnote">${isGrad(c.code)?'Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.':'Added course.'}<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:''}
+<div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label>
+<label>Term<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label></div>
+<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>
+<select id="d-addpre" aria-label="Add a prerequisite"><option value="">Add prerequisite</option>${opts(c.pre)}</select>
+<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>
+<select id="d-addco" aria-label="Add a concurrent prerequisite"><option value="">Add concurrent prerequisite</option>${opts(c.co)}</select>
+<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep')}</div>
+<label>Notes<textarea id="d-note" placeholder="Section, instructor, substitution approval...">${esc(c.note||'')}</textarea></label>
+<button type="button" class="del" data-act="del">Delete course</button>`;
+}
+function render(){renderBoard();renderStats();render41();renderPanel()}
+
+/* ---------- arrows ---------- */
+function drawArrows(){
+  const bin=$('bin'),svg=$('arrows');if(!bin||!svg)return;
+  const B=bin.getBoundingClientRect();
+  svg.setAttribute('width',bin.scrollWidth);svg.setAttribute('height',bin.scrollHeight);
+  const box=id=>{const el=bin.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(!el)return null;const r=el.getBoundingClientRect();return {l:r.left-B.left,t:r.top-B.top,w:r.width,h:r.height}};
+  let out=`<defs>${['n','s','b'].map(k=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${k==='n'?'mute':k==='s'?'pre':'err'})"/></marker>`).join('')}</defs>`;
+  for(const id of Object.keys(S.courses)){
+    const c=S.courses[id];
+    for(const [arr,co] of [[c.pre,false],[c.co,true]])for(const p of arr){
+      const isBad=V.bad.has(p+'>'+id),isSel=sel&&(sel===id||sel===p);
+      if(!(ui.all||isBad||isSel))continue;
+      const A=box(p),Z=box(id);if(!A||!Z)continue;
+      let d;
+      if(A.l+A.w<Z.l-2){const x1=A.l+A.w,y1=A.t+A.h/2,x2=Z.l,y2=Z.t+Z.h/2,k=Math.max(24,(x2-x1)/2);d=`M${x1},${y1}C${x1+k},${y1} ${x2-k},${y2} ${x2},${y2}`}
+      else if(Z.l+Z.w<A.l-2){const x1=A.l,y1=A.t+A.h/2,x2=Z.l+Z.w,y2=Z.t+Z.h/2,k=Math.max(24,(x1-x2)/2);d=`M${x1},${y1}C${x1-k},${y1} ${x2+k},${y2} ${x2},${y2}`}
+      else{const x1=A.l,y1=A.t+A.h/2,x2=Z.l,y2=Z.t+Z.h/2;d=`M${x1},${y1}C${x1-26},${y1} ${x2-26},${y2} ${x2},${y2}`}
+      const k=isBad?'b':isSel?'s':'n';
+      out+=`<path d="${d}" fill="none" style="stroke:var(--${k==='b'?'err':k==='s'?'pre':'mute'})" stroke-width="${k==='n'?1.3:2.2}"${co?' stroke-dasharray="5 4"':''} opacity="${k==='n'?.55:1}" marker-end="url(#m${k})"/>`;
+    }
+  }
+  svg.innerHTML=out;
+}
+const ro=new ResizeObserver(()=>requestAnimationFrame(drawArrows));ro.observe($('bin'));
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawArrows());
+
+/* ---------- selection ---------- */
+function select(id){sel=id&&S.courses[id]?id:null;renderBoard();renderPanel();
+  if(sel){const el=document.querySelector(`.card[data-id="${CSS.escape(sel)}"]`);if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest',inline:'nearest'})}}
+
+/* ---------- drag and drop ---------- */
+function startDrag(){
+  const {el,id,x,y}=pend;pend=null;
+  const r=el.getBoundingClientRect();
+  const g=el.cloneNode(true);g.classList.add('ghost');g.classList.remove('sel','pre','dep','dim');g.style.width=r.width+'px';g.style.left=r.left+'px';g.style.top=r.top+'px';document.body.appendChild(g);
+  const ph=document.createElement('div');ph.className='ph';ph.style.height=r.height+'px';
+  el.parentNode.insertBefore(ph,el);el.style.display='none';
+  drag={id,el,g,ph,dx:x-r.left,dy:y-r.top,x,y};
+  document.body.classList.add('dragging');
+  document.querySelectorAll('.term').forEach(t=>{const pc=placeCheck(id,+t.dataset.ti);t.classList.add('d-'+pc.k);if(pc.m){t.querySelector('.tmsg').innerHTML=`<div class="${pc.k==='no'?'e':'w'}">${esc(pc.m)}</div>`}});
+  requestAnimationFrame(tick);
+}
+function hit(){
+  const el=document.elementFromPoint(drag.x,drag.y);const dz=el&&el.closest('.drop');if(!dz)return;
+  const isPool=dz.dataset.list==='pool';
+  const cards=[...dz.querySelectorAll('.card')].filter(c=>c!==drag.el);
+  let before=null;
+  for(const c of cards){const r=c.getBoundingClientRect();
+    if(isPool?(drag.y<r.top||(drag.y<=r.bottom&&drag.x<r.left+r.width/2)):drag.y<r.top+r.height/2){before=c;break}}
+  const em=dz.querySelector('.empty');if(em)em.remove();
+  if(before)dz.insertBefore(drag.ph,before);else dz.appendChild(drag.ph);
+}
+function tick(){
+  if(!drag)return;
+  const bd=$('board'),b=bd.getBoundingClientRect();let moved=false;
+  if(drag.y>b.top&&drag.y<b.bottom){if(drag.x<b.left+50){bd.scrollLeft-=14;moved=true}else if(drag.x>b.right-50){bd.scrollLeft+=14;moved=true}}
+  if(drag.y<50){scrollBy(0,-14);moved=true}else if(drag.y>innerHeight-50){scrollBy(0,14);moved=true}
+  if(moved)hit();
+  requestAnimationFrame(tick);
+}
+function endDrag(ok){
+  const d=drag;drag=null;document.body.classList.remove('dragging');d.g.remove();
+  if(!ok){render();return}
+  const dz=d.ph.parentNode;const listId=dz&&dz.dataset.list;
+  let i=0;if(dz)for(const n of dz.children){if(n===d.ph)break;if(n.classList.contains('card')&&n!==d.el)i++}
+  if(!listId){render();return}
+  const from=where(d.id),fromId=from===S.pool?'pool':(S.terms.find(t=>t.list===from)||{}).id,oldIdx=from?from.indexOf(d.id):-1;
+  if(fromId===listId&&i===oldIdx){render();return}
+  commit(()=>moveTo(d.id,listId,i));
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.button!==0||drag)return;
+  const el=e.target.closest('.card');if(!el||e.target.closest('.ck'))return;
+  pend={el,id:el.dataset.id,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,type:e.pointerType,timer:null};
+  if(e.pointerType!=='mouse'){const p=pend;p.timer=setTimeout(()=>{if(pend===p){if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){};startDrag()}},280)}
+});
+addEventListener('pointermove',e=>{
+  if(drag){drag.x=e.clientX;drag.y=e.clientY;drag.g.style.left=(drag.x-drag.dx)+'px';drag.g.style.top=(drag.y-drag.dy)+'px';hit();return}
+  if(!pend)return;
+  pend.x=e.clientX;pend.y=e.clientY;const dist=Math.hypot(pend.x-pend.sx,pend.y-pend.sy);
+  if(pend.type==='mouse'){if(dist>5)startDrag()}else if(dist>9){clearTimeout(pend.timer);pend=null}
+});
+addEventListener('pointerup',()=>{
+  if(drag){endDrag(true);return}
+  if(pend){clearTimeout(pend.timer);const id=pend.id;pend=null;select(sel===id?null:id)}
+});
+addEventListener('pointercancel',()=>{if(pend){clearTimeout(pend.timer);pend=null}if(drag)endDrag(false)});
+document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(drag||e.target.closest('.card'))e.preventDefault()});
+
+/* ---------- modal ---------- */
+function modal(html){$('mbox').innerHTML=html;$('modal').hidden=false;const f=$('mbox').querySelector('button');if(f)f.focus()}
+function closeModal(){$('modal').hidden=true;$('prog').value=S.prog}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function pickHTML(){return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence. Nothing is saved unless you save a plan file.</p>
+<div class="pick"><button type="button" data-act="pick" data-p="IE">Industrial Engineering<small>Flowchart revised ${PROGS.IE.rev}</small></button><button type="button" data-act="pick" data-p="ME">Mechanical Engineering<small>Flowchart revised ${PROGS.ME.rev}</small></button></div>
+<div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const a=t.dataset.act;
+  if(t.dataset.go!==undefined){select(t.dataset.go);return}
+  if(t.dataset.ins!==undefined){const i=+t.dataset.ins;commit(()=>S.terms.splice(i+1,0,{id:tid(),season:NEXT_INS[S.terms[i].season],list:[],ms:!!S.terms[i].ms}));return}
+  if(t.dataset.rmt!==undefined){const i=+t.dataset.rmt;commit(()=>{const [r]=S.terms.splice(i,1);S.pool.push(...r.list)});return}
+  if(t.dataset.rm){const [k,p]=t.dataset.rm.split(':');commit(()=>{const c=S.courses[sel];c[k]=c[k].filter(x=>x!==p)});return}
+  if(a==='undo')undo();
+  else if(a==='close')select(null);
+  else if(a==='addterm'){const l=S.terms[S.terms.length-1];commit(()=>S.terms.push({id:tid(),season:l?NEXT_END[l.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
+  else if(a==='add'){const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',grade:'',bs:false,req:false};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
+  else if(a==='del'){
+    if(t.dataset.arm){const id=sel;sel=null;commit(()=>{const l=where(id);if(l)l.splice(l.indexOf(id),1);delete S.courses[id];Object.values(S.courses).forEach(c=>{c.pre=c.pre.filter(x=>x!==id);c.co=c.co.filter(x=>x!==id)})})}
+    else{t.dataset.arm='1';t.textContent='Click again to delete (Undo restores it)'}
+  }
+  else if(a==='reset')modal(`<h2>Start over?</h2><p>This clears the current plan, including check marks, grades, and custom courses. Undo can bring it back during this visit, and any plan file you saved is unaffected.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" class="pri" data-act="showpick">Choose a major</button></div>`);
+  else if(a==='showpick')modal(pickHTML());
+  else if(a==='pick'){const p=t.dataset.p,st=S.start;closeModal();sel=null;commit(()=>{S=defaults(p);S.start=st});dirty=false;setSt('New '+PROGS[p].name+' plan, not saved')}
+  else if(a==='savefile')saveFile();
+  else if(a==='openfile'){closeModal();$('fileIn').click()}
+  else if(a==='print'){sel=null;renderPanel();ui.all=false;drawArrows();window.print()}
+  else if(a==='mclose')closeModal();
+});
+$('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let s=null;try{s=JSON.parse(await f.text())}catch(_){}
+  if(!valid(s)){modal(`<h2>That file could not be opened</h2><p>Choose a plan file saved from this page (a .json file).</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
+  delete s.app;sel=null;commit(()=>{S=clean(s)});dirty=false;setSt('Opened '+f.name);
+});
+$('prog').addEventListener('change',e=>{const p=e.target.value;if(p===S.prog)return;
+  modal(`<h2>Switch to ${esc(PROGS[p].name)}?</h2><p>This starts a new plan from the ${esc(PROGS[p].name)} flowchart and replaces your current ${esc(P().name)} plan. Save a plan file first if you want to keep it.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" data-act="savefile">Save plan file</button><button type="button" class="pri" data-act="pick" data-p="${p}">Start ${esc(PROGS[p].name)} plan</button></div>`)});
+$('p41').addEventListener('change',e=>{const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
+$('gpa').addEventListener('input',e=>{S.gpa=e.target.value;S.savedAt=Date.now();render41();save()});
+$('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
+  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}setSt('Kept on this device')}
+  else{try{localStorage.removeItem(LS)}catch(_){}setSt(dirty?'Unsaved changes: save a plan file to keep them':'Not kept on this device')}});
+$('issBtn').addEventListener('click',()=>{const l=$('issList');l.hidden=!l.hidden;$('issBtn').setAttribute('aria-expanded',String(!l.hidden))});
+$('allArrows').addEventListener('change',e=>{ui.all=e.target.checked;saveUi();drawArrows()});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderBoard()});
+$('yr').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>1900&&v<2200)commit(()=>S.start=v)});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.done){const id=t.dataset.done;commit(()=>S.courses[id].done=t.checked);return}
+  if(t.dataset.season!==undefined){const i=+t.dataset.season;commit(()=>S.terms[i].season=t.value);return}
+  if(!sel||!t.closest('#panel'))return;
+  const c=S.courses[sel];
+  if(t.id==='d-done')commit(()=>c.done=t.checked);
+  else if(t.id==='d-grade')commit(()=>c.grade=t.value);
+  else if(t.id==='d-bs')commit(()=>c.bs=t.checked);
+  else if(t.id==='d-off')commit(()=>c.off=t.value);
+  else if(t.id==='d-term')commit(()=>moveTo(sel,t.value,null));
+  else if(t.id==='d-addpre'&&t.value){const v=t.value;commit(()=>{c.pre.push(v);c.co=c.co.filter(x=>x!==v)})}
+  else if(t.id==='d-addco'&&t.value){const v=t.value;commit(()=>{c.co.push(v);c.pre=c.pre.filter(x=>x!==v)})}
+  else if(t.id==='d-code'){editSnap=null;renderPanel()}
+  else if(['d-title','d-cr','d-note'].includes(t.id))editSnap=null;
+});
+let editSnap=null;
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#panel')&&['d-code','d-title','d-cr','d-note'].includes(e.target.id))editSnap=JSON.stringify(S)});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!sel||!['d-code','d-title','d-cr','d-note'].includes(t.id))return;
+  if(editSnap){hist.push(editSnap);editSnap=null}
+  const c=S.courses[sel];
+  if(t.id==='d-code'){c.code=t.value;$('pTitle').textContent=t.value}
+  else if(t.id==='d-title')c.title=t.value;
+  else if(t.id==='d-cr')c.cr=Math.max(0,parseFloat(t.value)||0);
+  else c.note=t.value;
+  S.savedAt=Date.now();
+  if(t.id!=='d-note'){renderBoard();renderStats();render41()}
+  save();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(drag){endDrag(false);return}if(!$('modal').hidden){closeModal();return}if(sel)select(null);return}
+  const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!inField){e.preventDefault();undo();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();const id=e.target.dataset.id;select(sel===id?null:id)}
+});
+
+render();
+if(fromDevice)setSt('Loaded from this device');else modal(pickHTML());
+}
+</script>
+</body>
+</html>
