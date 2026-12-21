@@ -34,6 +34,8 @@ File fields:
 
 Students' saved plan files keep the curriculum they were built from, so changing a file does not change existing plans.
 
+To draft a new file with an AI assistant, use the prompt in [AI_README.md](AI_README.md): attach the department flowchart and it returns the JSON file, the index entry, and a list of items a person must verify.
+
 ### Automatic checks
 
 Every push runs `scripts/check-curricula.js` (see `.github/workflows/check-data.yml`); the result shows under the repo's Actions tab, and a red X on the commit means a file has a problem. It checks that every file is listed in the index and matches it, every prerequisite points to a real course, there are no prerequisite loops, every course appears exactly once in the sequence, the sample sequence obeys its own prerequisites, and the credits add up to `totalCredits`. Run it locally with `node scripts/check-curricula.js`. The app runs the same checks (`validate.js`) when it loads a file and shows a warning if one fails.
