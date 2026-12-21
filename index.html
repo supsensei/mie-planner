@@ -86,7 +86,7 @@ a{color:var(--pre)}
   <button type="button" data-act="reset">Reset</button>
 </div>
 <div class="band" id="issList" hidden><ul id="issUl"></ul></div>
-<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Tap a course to edit it, its prerequisites, or its grade. Completed courses left in the unscheduled tray count as transfer or AP credit. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
+<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Use + Winter session or + Summer session under a semester to add a session between semesters. Tap a course to edit it, its prerequisites, or its grade. Completed courses left in the unscheduled tray count as transfer or AP credit. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
 
 <style>
 #s41{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--prebg);padding-block:18px}
@@ -149,11 +149,16 @@ a{color:var(--pre)}
 #arrows{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
 .term{flex:1 0 176px;width:176px;max-width:240px;background:var(--col);border-radius:8px;display:flex;flex-direction:column;border:2px solid transparent}
 .term.ms{background:var(--prebg)}
+.term.sess{flex:0 0 150px;width:150px;background:none;border:2px dashed var(--line)}
+.term.sess .list{min-height:110px}
+.addS{margin:0 8px 8px;min-height:38px;border:1px dashed var(--mute);border-radius:6px;background:var(--bg);color:var(--mute);font-size:14px;font-weight:600}
+.addS:hover{border-color:var(--acc);color:var(--acc)}
 .term>header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;padding:8px 8px 4px}
 .term .tn{font-weight:700;font-size:17px;line-height:1.15;flex:1 0 100%}
 .term .tn small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .term .tn em{font-style:normal;color:var(--pre);font-weight:700}
 .term select{border:1px solid var(--line);background:var(--card);border-radius:5px;font-size:14px;padding:4px 2px;min-height:32px;flex:1}
+@media print{.addS{display:none!important}}
 .term header button{border:1px solid var(--line);background:var(--card);border-radius:5px;width:32px;height:32px;padding:0;font-size:18px;line-height:1}
 .term .list{flex:1;display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;min-height:140px}
 .term .tmsg{font-size:13px;line-height:1.3;padding:0 8px}.term .tmsg div{padding-top:4px}
@@ -551,13 +556,17 @@ function renderBoard(){
   const bin=$('bin'),svg=$('arrows');
   bin.innerHTML='';bin.appendChild(svg);
   let n=0;
-  bin.insertAdjacentHTML('beforeend',S.terms.map((t,i)=>{if(!t.ms)n++;return `<section class="term${t.ms?' ms':''}" data-ti="${i}">
-<header><div class="tn">${esc(L[i])}<small>${t.ms?'<em>MS year</em>':'Term '+n} &middot; ${termCr(t)} cr</small></div>
-<select data-season="${i}" aria-label="Season for ${esc(L[i])}">${SEAS.map(s=>`<option${s===t.season?' selected':''}>${s}</option>`).join('')}</select>
-<button type="button" data-ins="${i}" aria-label="Insert a term after ${esc(L[i])}" title="Insert term after">+</button>
-<button type="button" data-rmt="${i}" aria-label="Remove ${esc(L[i])}" title="Remove term (courses go to Unscheduled)">&times;</button></header>
+  const SESS={Fall:'Winter',Spring:'Summer'};
+  bin.insertAdjacentHTML('beforeend',S.terms.map((t,i)=>{const reg=t.season==='Fall'||t.season==='Spring';if(reg&&!t.ms)n++;
+    const nx=S.terms[i+1],ss=SESS[t.season],canAdd=ss&&!(nx&&nx.season===ss);
+    const sub=t.ms?'<em>MS year</em>':reg?'Term '+n:t.season+' session';
+    return `<section class="term${t.ms?' ms':''}${reg?'':' sess'}" data-ti="${i}">
+<header><div class="tn">${esc(L[i])}<small>${sub} &middot; ${termCr(t)} cr</small></div>
+<select data-season="${i}" aria-label="Season for ${esc(L[i])}">${SEAS.map(x=>`<option${x===t.season?' selected':''}>${x}</option>`).join('')}</select>
+<button type="button" data-rmt="${i}" aria-label="Remove ${esc(L[i])}" title="Remove this term (its courses go to Unscheduled)">&times;</button></header>
 <div class="tmsg">${V.tIss[i].map(x=>`<div class="${x.t}">${esc(x.m)}</div>`).join('')}</div>
-<div class="list drop" data-list="${t.id}">${t.list.map(card).join('')}</div></section>`}).join('')+'<button type="button" class="addT" data-act="addterm">+ Add term</button>');
+<div class="list drop" data-list="${t.id}">${t.list.map(card).join('')}</div>
+${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${ss.toLowerCase()} session after ${esc(L[i])}">+ ${ss} session</button>`:''}</section>`}).join('')+'<button type="button" class="addT" data-act="addterm">+ Add semester</button>');
   requestAnimationFrame(drawArrows);
 }
 function renderStats(){
@@ -716,12 +725,12 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const a=t.dataset.act;
   if(t.dataset.go!==undefined){select(t.dataset.go);return}
-  if(t.dataset.ins!==undefined){const i=+t.dataset.ins;commit(()=>S.terms.splice(i+1,0,{id:tid(),season:NEXT_INS[S.terms[i].season],list:[],ms:!!S.terms[i].ms}));return}
+  if(t.dataset.sess!==undefined){const i=+t.dataset.sess,ss=S.terms[i].season==='Fall'?'Winter':'Summer';commit(()=>S.terms.splice(i+1,0,{id:tid(),season:ss,list:[],ms:!!S.terms[i].ms}));return}
   if(t.dataset.rmt!==undefined){const i=+t.dataset.rmt;commit(()=>{const [r]=S.terms.splice(i,1);S.pool.push(...r.list)});return}
   if(t.dataset.rm){const [k,p]=t.dataset.rm.split(':');commit(()=>{const c=S.courses[sel];c[k]=c[k].filter(x=>x!==p)});return}
   if(a==='undo')undo();
   else if(a==='close')select(null);
-  else if(a==='addterm'){const l=S.terms[S.terms.length-1];commit(()=>S.terms.push({id:tid(),season:l?NEXT_END[l.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
+  else if(a==='addterm'){let k=S.terms.length-1;while(k>=0&&!/Fall|Spring/.test(S.terms[k].season))k--;const l=S.terms[S.terms.length-1],b=k>=0?S.terms[k]:null;commit(()=>S.terms.push({id:tid(),season:b?NEXT_END[b.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
   else if(a==='add'){const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',grade:'',bs:false,req:false};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
   else if(a==='del'){
     if(t.dataset.arm){const id=sel;sel=null;commit(()=>{const l=where(id);if(l)l.splice(l.indexOf(id),1);delete S.courses[id];Object.values(S.courses).forEach(c=>{c.pre=c.pre.filter(x=>x!==id);c.co=c.co.filter(x=>x!==id)})})}
