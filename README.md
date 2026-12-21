@@ -6,8 +6,10 @@ Live page: https://supsensei.github.io/mie-planner/
 
 ## For students
 
-- Pick your major. The planner loads the department's sample sequence.
+- Pick your major. The planner loads the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top.
 - Drag courses between terms. Prerequisite conflicts, fall-only or spring-only courses, and heavy or light terms are flagged.
+- Type the course you chose into each elective slot (technical electives, gen eds).
+- Required courses cannot be changed or deleted. You can add courses. Courses left in Unscheduled do not count toward credits or prerequisites.
 - Check off completed courses. Optional grades give a GPA estimate.
 - Turn on "Plan a 4+1 BS/MS" to see whether you qualify for the accelerated master's program and whether your plan fits its rules.
 - Your plan stays on your own computer. Use **Save plan file** to keep it and **Open plan file** to continue later. Nothing is sent to a server.
@@ -16,24 +18,29 @@ This is a planning aid, not an official degree audit. Confirm your plan with you
 
 ## For maintainers
 
-Everything is in `index.html`. The curricula are in the `PROGS` object near the top of the script. Each course is one line:
+### Curriculum files
 
-```
-[id, code, title, credits, offered, prerequisites, concurrent prerequisites, default note]
-```
+Each major and curriculum year is one file in `curricula/`, named `<major>-<year>.json` (for example `ie-2026.json`). `curricula/index.json` lists the files the app offers. The app uses the latest year for each major by default, and the first term of a plan is fall of the curriculum year.
 
-- `offered`: `'F'` fall only, `'S'` spring only, `''` both.
-- `prerequisites`: course ids that must be in an earlier term.
-- `concurrent prerequisites`: course ids that may be in the same term.
-- `terms`: the department's sample sequence, one array per semester.
+To add a new curriculum year: copy the previous year's file, rename it (for example `ie-2027.json`), update `year`, `label` and `flowchartRevised`, edit the courses and sequence, and add an entry to `index.json`. To add a major, do the same with a new major code (for example `"major": "BME"`).
 
-When a flowchart is revised, edit those lines and the `rev` date, then commit. Students' saved plan files still open after an update.
+File fields:
 
-With every change to the app, update `APP_REV` (the line just above `PROGS`). It sets the "App last revised" date shown in the header and footer.
+- `major`, `name`, `year`, `label` (for example "2026-27"), `flowchartRevised` (YYYY-MM-DD), `totalCredits`.
+- `courses`: one line per course with `id` (lower-case, unique in the file), `code`, `title`, `credits`, `offered` (`"F"` fall only, `"S"` spring only, `""` both), `prereqs` (ids that must be in an earlier term), `coreqs` (ids that may be in the same term), and optionally `note`.
+  - Elective and gen-ed slots get `"choice": true`. Students type the course they chose into these slots. Optional `options` gives suggestions.
+- `sequence`: the department's sample sequence, one list of ids per semester, starting with a fall semester.
+- `exclusive` (optional): pairs that should not share a term, as `[id, id, message]`.
 
-### Branding
+Students' saved plan files keep the curriculum they were built from, so changing a file does not change existing plans.
 
-Colors and fonts follow the [UMass Amherst brand guide](https://www.umass.edu/brand/visual-identity): maroon #840028 and black #212721 with the neutral grays, Open Sans for text and Lora for headings. To show the official Riccio College of Engineering lockup in the header, add the white (reversed) version from the UMass brand toolkit to this repo as `logo.svg`. The page shows it when the file is present and falls back to text when it is not.
+### Automatic checks
+
+Every push runs `scripts/check-curricula.js` (see `.github/workflows/check-data.yml`); the result shows under the repo's Actions tab, and a red X on the commit means a file has a problem. It checks that every file is listed in the index and matches it, every prerequisite points to a real course, there are no prerequisite loops, every course appears exactly once in the sequence, the sample sequence obeys its own prerequisites, and the credits add up to `totalCredits`. Run it locally with `node scripts/check-curricula.js`. The app runs the same checks (`validate.js`) when it loads a file and shows a warning if one fails.
+
+### App revision date
+
+With every change to the app, update `APP_REV` near the top of the script in `index.html`. It sets the "App last revised" date shown in the header and footer.
 
 ### Data sources
 

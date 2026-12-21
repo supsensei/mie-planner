@@ -71,7 +71,9 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .tools label.p41{font-weight:700;border-color:var(--acc)}
 .tools input[type=search],.tools input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px}
 #q{width:180px}
-#yr{width:90px}
+#newer{color:var(--pre);font-weight:600}
+#dataErr{padding-block:10px;border-bottom:1px solid var(--line);background:var(--errbg);font-size:15px}
+#dataErr ul{margin:4px 0 0;padding-left:20px}
 .tools .sp{flex:1}
 .tools .lbl{font-size:15px;color:var(--mute)}
 #saveSt{font-size:14px;color:var(--mute)}
@@ -83,13 +85,14 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 #issList .w b{color:var(--warn)}#issList .e b{color:var(--err)}
 </style>
 <div class="band tools">
-  <select id="prog" aria-label="Major"><option value="IE">Industrial Engineering</option><option value="ME">Mechanical Engineering</option></select>
+  <select id="major" aria-label="Major"></select>
+  <select id="cyear" aria-label="Curriculum year"></select>
+  <span id="newer" class="lbl" hidden></span>
   <label class="tg p41"><input type="checkbox" id="p41"> Plan a 4+1 BS/MS</label>
   <button type="button" data-act="undo" id="undoBtn">Undo</button>
   <label class="tg"><input type="checkbox" id="allArrows"> All arrows</label>
   <button type="button" data-act="add">Add course</button>
   <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
-  <label class="lbl" for="yr">First term year</label><input type="number" id="yr" min="2000" max="2100" step="1">
   <span class="sp"></span>
   <label class="tg" title="Keeps your plan in this browser between visits. Leave off on shared computers."><input type="checkbox" id="remember"> Remember on this device</label>
   <span id="saveSt">New plan, not saved</span>
@@ -99,8 +102,9 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   <button type="button" data-act="print">Print</button>
   <button type="button" data-act="reset">Reset</button>
 </div>
+<div class="band" id="dataErr" hidden></div>
 <div class="band" id="issList" hidden><ul id="issUl"></ul></div>
-<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Use + Winter session or + Summer session under a semester to add a session between semesters. Tap a course to edit it, its prerequisites, or its grade. Completed courses left in the unscheduled tray count as transfer or AP credit. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
+<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Type the course you chose into each elective slot. Use + Winter session or + Summer session under a semester to add a session between semesters. Tap a course for details, its grade, or notes. Courses left in Unscheduled do not count. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
 
 <style>
 #s41{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--prebg);padding-block:18px}
@@ -193,6 +197,10 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .card .ck input{width:19px;height:19px;accent-color:#840028;cursor:pointer;margin:0}
 .card .cc{font-weight:700;font-size:16px;line-height:1.2}
 .card .ct{font-size:13px;line-height:1.25;color:var(--mute);margin-top:1px}
+.card.slot .cc{font-size:14px;color:var(--mute)}
+.card .pick{display:block;width:100%;resize:none;overflow:hidden;min-height:0;margin-top:3px;border:0;border-bottom:1px dashed var(--mute);border-radius:0;background:transparent;font:600 16px/1.3 inherit;font-family:inherit;padding:2px 0;color:var(--ink)}
+.card .pick:focus{border-bottom:2px solid var(--pre);outline:none}
+.card .pick::placeholder{color:var(--pre);font-weight:400;font-size:14px}
 .card .cm{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
 .card .cm .t{border:1px solid var(--line);border-radius:4px;padding:0 5px}
 .card .cm .g{border-color:var(--pre);color:var(--pre);font-weight:600}
@@ -227,6 +235,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 #panel .dn input{width:22px;height:22px;accent-color:#840028}
 #panel .gnote{background:var(--prebg);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px}
 #panel .gnote .dn{font-size:15px;min-height:36px;margin:0}
+#panel .ro{margin-top:10px;font-size:15px}
+#panel .ro b{display:block;font-size:14px;color:var(--mute);font-weight:400}
+#panel .lock{font-size:14px;color:var(--mute);margin-top:8px}
 .x{border:1px solid var(--line);background:var(--card);border-radius:6px;width:44px;height:44px;font-size:22px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .chip{display:inline-flex;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
@@ -286,150 +297,96 @@ body.dragging,body.dragging *{cursor:grabbing!important}
   </div>
 </footer>
 
+<script src="validate.js"></script>
 <script>
 {
 /* ---------- app revision: update this date with each change ---------- */
 const APP_REV='2026-12-21';
-/* ---------- curricula (edit here when a flowchart is revised) ----------
-   [id, code, title, credits, offered ('F' fall only, 'S' spring only, '' both),
-    prerequisites (earlier term), concurrent prerequisites (same term or earlier), default note] */
-const PROGS={
-IE:{name:'Industrial Engineering',rev:'7/20/2026',excl:[],
-courses:[
-['phys151','PHYS 151','Physics I: Forces, Energy, Work',4,'',[],['math131']],
-['math131','MATH 131','Calculus I: Differential Calculus',4,'',[],[]],
-['engin113','ENGIN 113','Intro to Mechanical & Industrial Engineering',3,'F',[],[]],
-['econ','ECON 103/104','Intro to Micro or Macro Economics',4,'',[],[]],
-['engin191','ENGIN 191','First Year Seminar',1,'F',[],[]],
-['mie123','MIE 123','Engineering Economics',3,'S',[],[]],
-['cs119','CS 119','Intro to Programming (Python)',3,'',[],['math131']],
-['math132','MATH 132','Calculus II: Integral Calculus',4,'',['math131'],[]],
-['chem111','CHEM 111','Chemistry I',4,'',[],[]],
-['englwp112','ENGLWP 112','College Writing',3,'',[],[]],
-['phys152','PHYS 152','Physics II: Electricity and Magnetism',4,'',['phys151'],[]],
-['mie210','MIE 210','Statics',3,'',['phys151','math132'],[]],
-['math233','MATH 233','Calculus III: Vector Calculus',4,'',['math132'],[]],
-['mie272','MIE 272','Fundamentals of Data Visualization',3,'F',[],[]],
-['sw','SW DG/DU','Social World requirement (not HS)',4,'',[],[]],
-['math235','MATH 235','Linear Algebra',3,'',[],[]],
-['mie211','MIE 211','Strength of Materials I',3,'',['mie210'],[]],
-['mie273','MIE 273','Probability and Statistics for Engineers',3,'',['math132'],[]],
-['mie201','MIE 201','Intro to Materials Science',3,'',['chem111'],[]],
-['mie395c','MIE 395C','Seminar: IE Professionalism',1,'S',[],[]],
-['mie379','MIE 379','Deterministic Operations Research',3,'F',['math235'],[]],
-['math331','MATH 331','Calculus IV: Differential Equations',3,'',[],[]],
-['mie375','MIE 375','Manufacturing Processes',3,'',['mie211','mie201'],[]],
-['mie380','MIE 380','Stochastic Operations Research',3,'F',['mie273'],[]],
-['engin351','ENGIN 351','Junior Year Technical Writing',3,'',[],[]],
-['te1','IE TechE','Tech elective',3,'',[],[]],
-['mie373','MIE 373','Intro to Simulation Methods',3,'S',['mie273'],[]],
-['mie360','MIE 360','Human Factors Engineering I',3,'S',[],[]],
-['te2','IE TechE','Tech elective',3,'',[],[]],
-['hs','HS DG/DU','Social World requirement',4,'',[],[]],
-['ece361','ECE 361','Intro to Electrical Engineering',3,'',['phys152'],[]],
-['te3','IE TechE','Tech elective',3,'',[],[]],
-['mie422','MIE 422','Statistical Quality Control',3,'F',['mie273'],[]],
-['mie492','MIE 492','Senior Seminar for IEs',1,'F',[],[]],
-['bios','BioS Elec','Biological Science requirement',4,'',[],[]],
-['ieelec','IE Elec','IE elective',3,'',[],[]],
-['freeelec','Free Elec','Free elective',3,'',[],[]],
-['mie477','MIE 477','Production Planning and Control',3,'S',['mie273'],[]],
-['mie478','MIE 478','IE Capstone Design',3,'S',['mie492'],[]],
-['alat','AL/AT DG/DU','Social World requirement',4,'',[],[]]],
-terms:[['phys151','math131','engin113','econ','engin191'],['mie123','cs119','math132','chem111','englwp112'],['phys152','mie210','math233','mie272','sw'],['math235','mie211','mie273','mie201','mie395c'],['mie379','math331','mie375','mie380','engin351'],['te1','mie373','mie360','te2','hs'],['ece361','te3','mie422','mie492','bios'],['ieelec','freeelec','mie477','mie478','alat']]},
-ME:{name:'Mechanical Engineering',rev:'7/14/2026',
-excl:[['mie302','mie313','MIE 302 and MIE 313 in the same term need department permission']],
-courses:[
-['phys151','PHYS 151','Physics I: Forces, Energy, Work',4,'',[],['math131']],
-['engin113','ENGIN 113','Intro to Mechanical & Industrial Engineering',3,'F',[],[]],
-['math131','MATH 131','Calculus I: Differential Calculus',4,'',[],[]],
-['engin191','ENGIN 191','First Year Seminar',1,'F',[],[]],
-['hs','HS DG/DU','Social World requirement',4,'',[],[]],
-['phys152','PHYS 152','Physics II: Electricity and Magnetism',4,'',['phys151'],[]],
-['mie124','MIE 124','Computational Approaches to Engineering Problems',3,'S',[],['math131']],
-['math132','MATH 132','Calculus II: Integral Calculus',4,'',['math131'],[]],
-['chem111','CHEM 111','Chemistry I',4,'',[],[]],
-['englwp112','ENGLWP 112','College Writing',3,'',[],[]],
-['mie230','MIE 230','Thermodynamics I',3,'',['mie124','math132'],['math233']],
-['math233','MATH 233','Calculus III: Vector Calculus',4,'',['math132'],[]],
-['mie210','MIE 210','Statics',3,'',['phys151','math132'],[]],
-['mie201','MIE 201','Intro to Materials Science',3,'',['chem111'],[]],
-['sb','SB DG/DU','Social World requirement',4,'',[],[]],
-['mie310','MIE 310','Dynamics',3,'',['mie210','math233'],[]],
-['math331','MATH 331','Calculus IV: Differential Equations',3,'',[],[]],
-['mie211','MIE 211','Strength of Materials I',3,'',['mie210'],[]],
-['mie273','MIE 273','Probability and Statistics for Engineers',3,'',['math132'],[]],
-['alat','AL/AT DG/DU','Social World requirement',4,'',[],[]],
-['mie340','MIE 340','Fluid Mechanics I',3,'',['mie230','math233'],['mie310']],
-['ece361','ECE 361','Fundamentals of Electrical Engineering',3,'',['phys152'],[]],
-['mie375','MIE 375','Manufacturing Processes',3,'',['mie211','mie201'],[]],
-['mie313','MIE 313','Design of Mechanical Components',3,'',['mie211'],[],'Flowchart scheduling option: if you cannot take MIE 313 in semester 5, take MIE 302 instead, then MIE 313 in semester 6, move MIE 413 to semester 7, and take an elective in semester 6.'],
-['mie395a','MIE 395A','Seminar: Engineering Professionalism for MEs',1,'F',[],[]],
-['mie354','MIE 354','Heat Transfer',3,'',['mie340'],[]],
-['mie344','MIE 344','Modeling and Analysis of System Dynamics',3,'',['mie310','math331'],[]],
-['mie413','MIE 413','Design of Mechanical Assemblies',3,'',['mie313'],[]],
-['mie302','MIE 302','Mechanical Engineering Laboratory I',3,'',['mie201','mie211','mie273'],[],'See the scheduling option note on MIE 313.'],
-['engin351','ENGIN 351','Junior Year Technical Writing',3,'',[],[]],
-['mete1','ME TechE','ME technical elective',3,'',[],[]],
-['mete2','ME TechE','ME technical elective',3,'',[],[]],
-['mie402','MIE 402','Mechanical Engineering Laboratory II',4,'',['mie302','mie340','mie344'],[]],
-['mieel1','MIE Elec','MIE elective',3,'',[],[]],
-['bios','BioS Elec','Biological Science requirement',4,'',[],[]],
-['mete3','ME TechE','ME technical elective',3,'',[],[]],
-['mieel2','MIE Elec','MIE elective',3,'',[],[]],
-['mie415','MIE 415','Design of Mechanical Systems I',3,'',['mie302','mie313','mie344','mie354','mie375'],['mie413']],
-['sw','SW DG/DU','Social World requirement (not HS)',4,'',[],[]]],
-terms:[['phys151','engin113','math131','engin191','hs'],['phys152','mie124','math132','chem111','englwp112'],['mie230','math233','mie210','mie201','sb'],['mie310','math331','mie211','mie273','alat'],['mie340','ece361','mie375','mie313','mie395a'],['mie354','mie344','mie413','mie302','engin351'],['mete1','mete2','mie402','mieel1','bios'],['mete3','mieel2','mie415','sw']]}
-};
+/* Curricula live in curricula/*.json, listed in curricula/index.json.
+   Add a new year or major by adding its file and an index entry; scripts/check-curricula.js checks them. */
+const INDEX_URL='curricula/index.json';
 const ORD={Winter:0,Spring:1,Summer:2,Fall:3};
 const SEAS=['Fall','Winter','Spring','Summer'];
 const NEXT_END={Fall:'Spring',Spring:'Fall',Summer:'Fall',Winter:'Spring'};
 const NEXT_INS={Fall:'Spring',Winter:'Spring',Spring:'Summer',Summer:'Fall'};
 const GP={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0};
-const LS='mie-planner-v2',LSUI='mie-planner-ui';
+const LS='mie-planner-v3',LSUI='mie-planner-ui';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=code=>{const m=String(code).match(/(\d{3})/);return m?+m[1]:0};
-const isGrad=code=>{const n=num(code);return n>=500&&n<800};
-const crOf=ids=>ids.reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+const num=t=>{const m=String(t).match(/(\d{3})/);return m?+m[1]:0};
+const isGrad=t=>{const n=num(t);return n>=500&&n<800};
 const tid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const fmtDate=iso=>{const [y,m,d]=String(iso).split('-').map(Number);return y?m+'/'+d+'/'+y:String(iso)};
+/* what a course is called on the plan: the student's pick for an elective slot, else its code */
+const shown=c=>c.choice&&c.pick?c.pick:c.code;
+const locked=c=>c.req&&!c.choice;
 
-function defaults(prog){
-  const P=PROGS[prog]||PROGS.IE,courses={};
-  P.courses.forEach(([id,code,title,cr,off,pre,co,note])=>courses[id]={code,title,cr,off,pre:[...pre],co:[...co],done:false,note:note||'',grade:'',bs:true,req:true});
-  return {v:2,prog:PROGS[prog]?prog:'IE',start:new Date().getFullYear(),courses,terms:P.terms.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:[...l]})),pool:[],p41:false,gpa:'',savedAt:0};
+let IDX=[];               /* entries from curricula/index.json */
+const CUR={};             /* loaded curriculum files by "MAJOR YEAR" */
+let S=null,ui={all:false,remember:false};
+let sel=null,V=null,hist=[],drag=null,pend=null,q='',dirty=false;
+try{ui=Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
+
+/* ---------- curriculum data ---------- */
+function majors(){const m=[];IDX.forEach(e=>{if(!m.some(x=>x.major===e.major))m.push({major:e.major,name:e.name})});return m}
+function yearsFor(major){return IDX.filter(e=>e.major===major).sort((a,b)=>b.year-a.year)}
+function latest(major){return yearsFor(major)[0]||null}
+async function loadIndex(){
+  const r=await fetch(INDEX_URL,{cache:'no-cache'});if(!r.ok)throw new Error('index '+r.status);
+  const d=await r.json();IDX=Array.isArray(d.curricula)?d.curricula.filter(e=>e&&e.major&&Number.isInteger(e.year)&&e.file):[];
+  if(!IDX.length)throw new Error('empty index');
 }
+async function loadCur(major,year){
+  const key=major+' '+year;if(CUR[key])return CUR[key];
+  const e=IDX.find(x=>x.major===major&&x.year===year);if(!e)throw new Error('No '+major+' '+year+' curriculum');
+  const r=await fetch(e.file,{cache:'no-cache'});if(!r.ok)throw new Error(e.file+' '+r.status);
+  const d=await r.json();
+  const v=window.validateCurriculum?window.validateCurriculum(d):{errors:[],warnings:[]};
+  if(v.errors.length&&(!Array.isArray(d.courses)||!Array.isArray(d.sequence)))throw new Error(e.file+': '+v.errors[0]);
+  d._check=v;CUR[key]=d;return d;
+}
+function fromCurriculum(d){
+  const courses={};
+  d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
+    done:false,grade:'',bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[]});
+  return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
+    courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],p41:false,gpa:'',savedAt:0};
+}
+function showDataCheck(d){
+  const box=$('dataErr'),v=d&&d._check;
+  if(!v||!v.errors.length){box.hidden=true;return}
+  box.hidden=false;
+  box.innerHTML=`<b>The ${esc(d.name)} ${esc(d.label)} curriculum file has problems.</b> Prerequisite warnings may be wrong until it is fixed.<ul>${v.errors.slice(0,8).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;
+}
+
+/* ---------- plan files ---------- */
 function valid(s){return s&&typeof s==='object'&&s.courses&&typeof s.courses==='object'&&Array.isArray(s.terms)&&Array.isArray(s.pool)&&s.terms.every(t=>t&&Array.isArray(t.list)&&ORD[t.season]!==undefined)}
 function clean(s){
-  if(!s.prog||!PROGS[s.prog])s.prog='IE';
+  /* older files (v2) used prog/start and had no curriculum metadata */
+  if(!s.major)s.major=s.prog||'IE';
+  if(!s.year)s.year=+s.start||2026;
+  delete s.prog;delete s.start;
+  const d=CUR[s.major+' '+s.year];
+  if(!s.cur||typeof s.cur!=='object')s.cur=d?{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]}:{name:s.major,label:String(s.year),rev:'',total:125,excl:[]};
+  if(!Array.isArray(s.cur.excl))s.cur.excl=[];
+  const def={};if(d)d.courses.forEach(c=>def[c.id]=c);
   const seen=new Set();
   const keep=id=>s.courses[id]&&!seen.has(id)&&seen.add(id);
   s.terms.forEach(t=>{t.list=t.list.filter(keep);if(!t.id)t.id=tid();t.ms=!!t.ms});
   s.pool=s.pool.filter(keep);
   Object.keys(s.courses).forEach(id=>{const c=s.courses[id];
     c.pre=(c.pre||[]).filter(p=>s.courses[p]&&p!==id);c.co=(c.co||[]).filter(p=>s.courses[p]&&p!==id);c.cr=+c.cr||0;
-    c.code=String(c.code||'');c.title=String(c.title||'');c.note=String(c.note||'');c.done=!!c.done;
+    c.code=String(c.code||'');c.title=String(c.title||'');c.note=String(c.note||'');c.done=!!c.done;c.pick=String(c.pick||'');
     if(!GP.hasOwnProperty(c.grade))c.grade='';
     if(c.req===undefined)c.req=!/^c[0-9a-z]{6,}$/.test(id);
     if(c.bs===undefined)c.bs=c.req;
+    if(c.choice===undefined){const dc=def[id];c.choice=!!(dc&&dc.choice);
+      if(c.choice&&dc&&c.code!==dc.code){c.pick=c.code;c.code=dc.code;c.title=dc.title}}
+    if(!Array.isArray(c.options))c.options=def[id]&&Array.isArray(def[id].options)?[...def[id].options]:[];
     if(!seen.has(id))s.pool.push(id)});
-  /* earlier IE files read MIE 273 as needing MATH 233; the catalog lists MATH 132 */
-  const m=s.courses.mie273;if(s.prog==='IE'&&m&&m.pre.length===1&&m.pre[0]==='math233'&&s.courses.math132)m.pre=['math132'];
-  if(!s.start)s.start=new Date().getFullYear();
-  s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=2;
+  s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=3;
   return s;
 }
-
-let S=null,ui={all:false,remember:false};
-try{ui=Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
-let fromDevice=false;
-if(ui.remember){try{const j=localStorage.getItem(LS);if(j){const s=JSON.parse(j);if(valid(s)){S=clean(s);fromDevice=true}}}catch(e){}}
-if(!S)S=defaults('IE');
-let sel=null,V=null,hist=[],drag=null,pend=null,q='';
-const P=()=>PROGS[S.prog];
-
-/* ---------- persistence ---------- */
-let dirty=false;
 function setSt(t){$('saveSt').textContent=t}
 function saveUi(){try{localStorage.setItem(LSUI,JSON.stringify(ui))}catch(e){}}
 function save(){
@@ -439,8 +396,9 @@ function save(){
 }
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function saveFile(){
+  if(!S.major)return;
   const blob=new Blob([JSON.stringify({app:'mie-curriculum-planner',...S},null,1)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=S.prog+' plan '+today()+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=S.major+' plan '+today()+'.json';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   dirty=false;setSt('Plan file saved '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
 }
@@ -455,9 +413,10 @@ function moveTo(id,listId,idx){
   const to=listId==='pool'?S.pool:(S.terms.find(t=>t.id===listId)||{}).list;if(!to)return;
   if(idx==null||idx>to.length)idx=to.length;to.splice(idx,0,id);
 }
-function labels(){let y=+S.start||2026,prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
+function labels(){let y=+S.year||new Date().getFullYear(),prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
 function yearOf(lbl){return +String(lbl).split(' ').pop()}
 function deps(id){return Object.keys(S.courses).filter(k=>S.courses[k].pre.includes(id)||S.courses[k].co.includes(id))}
+function crOf(ids){return ids.reduce((a,id)=>a+(+S.courses[id].cr||0),0)}
 function termCr(t){return crOf(t.list)}
 function set41(on){
   S.p41=on;
@@ -465,7 +424,7 @@ function set41(on){
   if(!on){S.terms.filter(t=>t.ms).forEach(t=>S.pool.push(...t.list));S.terms=S.terms.filter(t=>!t.ms)}
 }
 
-/* ---------- validation ---------- */
+/* ---------- validation of the plan ---------- */
 function regTerms(){const r=[];S.terms.forEach((t,i)=>{if(!t.ms&&(t.season==='Fall'||t.season==='Spring'))r.push(i)});return r}
 function check(){
   const pos={};S.pool.forEach(id=>pos[id]=-1);S.terms.forEach((t,i)=>t.list.forEach(id=>pos[id]=i));
@@ -473,24 +432,27 @@ function check(){
   const add=(id,t,m)=>(iss[id]=iss[id]||[]).push({t,m});
   for(const id of Object.keys(S.courses)){
     const c=S.courses[id],ti=pos[id];
-    if(ti===undefined||ti<0||c.done)continue;
+    if(ti===undefined||ti<0)continue;
+    if(S.p41&&S.terms[ti].ms&&c.bs&&!c.done)add(id,'e','BS requirement placed in the MS year; the BS must be finished first');
+    if(c.done)continue;
     const chk=(p,co)=>{
-      const pc=S.courses[p];if(!pc||pc.done)return;const pt=pos[p];
-      if(pt===undefined||pt<0){add(id,'e','Needs '+pc.code+(co?' (or concurrently)':'')+', which is not scheduled');bad.add(p+'>'+id);return}
-      if(co?pt>ti:pt>=ti){add(id,'e',co?pc.code+' must be taken the same term or earlier':pc.code+' must be completed in an earlier term');bad.add(p+'>'+id)}
+      const pc=S.courses[p];if(!pc)return;const pt=pos[p];
+      if(pt===undefined||pt<0){add(id,'e','Needs '+shown(pc)+(co?' (or concurrently)':'')+', which is not scheduled');bad.add(p+'>'+id);return}
+      if(co?pt>ti:pt>=ti){add(id,'e',co?shown(pc)+' must be taken the same term or earlier':shown(pc)+' must be completed in an earlier term');bad.add(p+'>'+id)}
     };
     c.pre.forEach(p=>chk(p,false));c.co.forEach(p=>chk(p,true));
     const s=S.terms[ti].season;
     if(c.off==='F'&&s!=='Fall')add(id,'w','Usually offered in fall only');
     if(c.off==='S'&&s!=='Spring')add(id,'w','Usually offered in spring only');
-    if(S.p41&&S.terms[ti].ms&&c.bs)add(id,'e','BS requirement placed in the MS year; the BS must be finished first');
   }
-  for(const [a,b,m] of P().excl){if(S.courses[a]&&S.courses[b]&&!S.courses[a].done&&!S.courses[b].done&&pos[a]>=0&&pos[a]===pos[b]){add(a,'w',m);add(b,'w',m)}}
+  for(const [a,b,m] of S.cur.excl){if(S.courses[a]&&S.courses[b]&&!S.courses[a].done&&!S.courses[b].done&&pos[a]>=0&&pos[a]===pos[b]){add(a,'w',m);add(b,'w',m)}}
   S.terms.forEach((t,i)=>{const cr=termCr(t),open=t.list.filter(id=>!S.courses[id].done).length;
     if(t.ms)return;
     if(cr>19)tIss[i].push({t:'w',m:cr+' credits is above the usual 19 limit'});
     else if(cr>0&&cr<12&&open&&(t.season==='Fall'||t.season==='Spring'))tIss[i].push({t:'w',m:'Below full time (12 credits)'});
   });
+  const unsched=S.pool.filter(id=>S.courses[id].req);
+  if(unsched.length)gIss.push({t:'w',m:unsched.length+' required course'+(unsched.length>1?'s are':' is')+' unscheduled: '+unsched.map(id=>shown(S.courses[id])).join(', ')});
   const V0={pos,iss,bad,tIss,gIss};
   if(S.p41){const f=facts41(V0);
     if(f.dbl.length>2)gIss.push({t:'e',m:f.dbl.length+' graduate courses double count toward the BS; the limit is 2'});
@@ -501,14 +463,14 @@ function check(){
 function placeCheck(id,ti){
   const c=S.courses[id],pos=V.pos,e=[],w=[];
   for(const [arr,co] of [[c.pre,false],[c.co,true]])for(const p of arr){
-    const pc=S.courses[p];if(!pc||pc.done)continue;const pt=pos[p];
-    if(pt===undefined||pt<0)e.push(pc.code+' not scheduled');
-    else if(co?pt>ti:pt>=ti)e.push('Needs '+pc.code+' first');
+    const pc=S.courses[p];if(!pc)continue;const pt=pos[p];
+    if(pt===undefined||pt<0)e.push(shown(pc)+' not scheduled');
+    else if(co?pt>ti:pt>=ti)e.push('Needs '+shown(pc)+' first');
   }
   for(const d of deps(id)){
     const dc=S.courses[d];if(dc.done||d===id)continue;const dt=pos[d];if(dt===undefined||dt<0)continue;
     const co=dc.co.includes(id)&&!dc.pre.includes(id);
-    if(co?dt<ti:dt<=ti)e.push(dc.code+' would be too early');
+    if(co?dt<ti:dt<=ti)e.push(shown(dc)+' would be too early');
   }
   if(S.p41&&S.terms[ti].ms&&c.bs&&!c.done)e.push('BS course in MS year');
   const s=S.terms[ti].season;
@@ -518,21 +480,21 @@ function placeCheck(id,ti){
 }
 
 /* ---------- 4+1 ---------- */
-function gpaOf(ids){let p=0,c=0;ids.forEach(id=>{const x=S.courses[id];if(x&&x.done&&x.grade&&GP[x.grade]!==undefined&&x.cr>0){p+=GP[x.grade]*x.cr;c+=+x.cr}});return c?{g:p/c,cr:c}:null}
+function gpaOf(ids,pos){let p=0,c=0;ids.forEach(id=>{const x=S.courses[id];if(x&&pos[id]>=0&&x.done&&x.grade&&GP[x.grade]!==undefined&&x.cr>0){p+=GP[x.grade]*x.cr;c+=+x.cr}});return c?{g:p/c,cr:c}:null}
 function facts41(VV){
   const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=reg.length>6?reg[6]:-1;
   const bsTerm=i=>i>=0&&!S.terms[i].ms;
   const ids=Object.keys(S.courses);
-  const grads=ids.filter(id=>{const p=pos[id];return isGrad(S.courses[id].code)&&(bsTerm(p)||(p===-1&&S.courses[id].done))});
+  const grads=ids.filter(id=>isGrad(shown(S.courses[id]))&&bsTerm(pos[id]));
   const dbl=grads.filter(id=>S.courses[id].bs),tr=grads.filter(id=>!S.courses[id].bs);
   const msIds=S.terms.flatMap(t=>t.ms?t.list:[]);
   const transferCr=crOf(grads.slice(0,4)),msCr=transferCr+crOf(msIds);
-  const late300=ids.filter(id=>{const c=S.courses[id];return c.req&&/^MIE\s*3\d\d/i.test(c.code)&&!c.done&&!(pos[id]>=0&&pos[id]<=jEnd)});
+  const late300=ids.filter(id=>{const c=S.courses[id];return locked(c)&&/^MIE\s*3\d\d/i.test(c.code)&&!(pos[id]>=0&&pos[id]<=jEnd)});
   const bsLate=ids.filter(id=>{const c=S.courses[id];return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
-  const unsched=ids.filter(id=>{const c=S.courses[id];return c.bs&&c.req&&!c.done&&pos[id]===-1});
+  const unsched=ids.filter(id=>{const c=S.courses[id];return c.req&&pos[id]===-1});
   let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>S.courses[id].bs))lastBS=i});
   const jrIds=ids.filter(id=>pos[id]>=0&&pos[id]<=jEnd);
-  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS,jrGpa:gpaOf(jrIds),allGpa:gpaOf(ids)};
+  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS,jrGpa:gpaOf(jrIds,pos),allGpa:gpaOf(ids,pos)};
 }
 function render41(){
   const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
@@ -549,7 +511,7 @@ function render41(){
   else{v=`GPA ${g.toFixed(2)} is below the 2.75 the department lists for applying. Talk to the MIE academic advisor.`;cls='bad'}
   const vd=$('verdict');vd.textContent=v;vd.className='verdict '+cls;
   const item=(ok,t,sub)=>`<li class="${ok===null?'q':ok?'y':'n'}"><b>${ok===null?'?':ok?'\u2713':'\u2717'}</b><span>${t}${sub?`<small>${sub}</small>`:''}</span></li>`;
-  const codes=a=>a.map(id=>esc(S.courses[id].code)).join(', ');
+  const codes=a=>a.map(id=>esc(shown(S.courses[id]))).join(', ');
   const jl=f.jEnd>=0?esc(L[f.jEnd]):'junior spring';
   const basis=!hasMan&&est&&est.cr<30?`Fast-track GPA must be based on at least 30 credits; this estimate uses ${est.cr}.`:'';
   const appT=f.sFall>=0?L[f.sFall]:'fall of senior year';
@@ -557,9 +519,9 @@ function render41(){
   $('ck41').innerHTML=[
     item(g===null?null:g>=3.5,'GPA of 3.5 or higher at the end of junior year',basis),
     item(f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''),
-    item(f.dbl.length<=2,`Graduate courses double counted toward the BS: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl):'Rename a technical elective to a 500 or 600 level course (for example MIE 550) to use one.'),
+    item(f.dbl.length<=2,`Graduate courses double counted toward the BS: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'),
     item(f.grads.length<=4,`Graduate courses transferring to the MS: ${f.grads.length} of 4`,f.tr.length?'MS only: '+codes(f.tr):''),
-    item(f.bsLate.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''),
+    item(f.bsLate.length===0&&f.unsched.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''),
     item(null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl))
   ].join('');
   const pct=Math.min(100,f.msCr/30*100);
@@ -572,22 +534,26 @@ function card(id){
   const c=S.courses[id],is=V.iss[id]||[],e=is.some(x=>x.t==='e'),w=!e&&is.length;
   const rel=[];
   if(sel){if(id===sel)rel.push('sel');else{const s=S.courses[sel];if(s&&(s.pre.includes(id)||s.co.includes(id)))rel.push('pre');if(c.pre.includes(sel)||c.co.includes(sel))rel.push('dep')}}
-  if(q&&!(c.code+' '+c.title).toLowerCase().includes(q))rel.push('dim');
+  if(q&&!(c.code+' '+c.title+' '+c.pick).toLowerCase().includes(q))rel.push('dim');
   const tags=[];
   if(c.off)tags.push(`<span class="t">${c.off==='F'?'Fall':'Spring'}</span>`);
-  if(isGrad(c.code))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
+  if(isGrad(shown(c)))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
+  if(!c.req)tags.push('<span class="t">Added</span>');
   if(c.done&&c.grade)tags.push(`<span class="gr">${esc(c.grade)}</span>`);
-  return `<div class="card${e?' err':w?' warn':''}${c.done?' done':''} ${rel.join(' ')}" data-id="${esc(id)}" tabindex="0" aria-label="${esc(c.code+', '+c.title+', '+c.cr+' credits'+(c.done?', done':'')+(c.grade?', grade '+c.grade:'')+(is.length?', '+is.map(x=>x.m).join('; '):''))}">
-<label class="ck" title="Mark done"><input type="checkbox" data-done="${esc(id)}"${c.done?' checked':''} aria-label="Done: ${esc(c.code)}"></label>
-<div class="cc">${esc(c.code)}</div><div class="ct">${esc(c.title)}</div>
+  const body=c.choice
+    ?`<div class="cc">${esc(c.code)}</div><textarea class="pick" rows="1" data-pick="${esc(id)}" placeholder="Type your course" aria-label="Course chosen for ${esc(c.code)}" autocomplete="off" spellcheck="false">${esc(c.pick)}</textarea>`
+    :`<div class="cc">${esc(c.code)}</div><div class="ct">${esc(c.title)}</div>`;
+  return `<div class="card${c.choice?' slot':''}${e?' err':w?' warn':''}${c.done?' done':''} ${rel.join(' ')}" data-id="${esc(id)}" tabindex="0" aria-label="${esc(shown(c)+', '+(c.choice?c.title:c.title)+', '+c.cr+' credits'+(c.done?', done':'')+(c.grade?', grade '+c.grade:'')+(is.length?', '+is.map(x=>x.m).join('; '):''))}">
+<label class="ck" title="Mark done"><input type="checkbox" data-done="${esc(id)}"${c.done?' checked':''} aria-label="Done: ${esc(shown(c))}"></label>
+${body}
 <div class="cm"><span>${esc(c.cr)} cr</span>${tags.join('')}${e||w?'<span class="f" aria-hidden="true">!</span>':''}</div></div>`;
 }
+function fitPicks(root){(root||document).querySelectorAll('textarea.pick').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'})}
 function renderBoard(){
   V=check();
   const L=labels();
   $('pool').innerHTML=S.pool.length?S.pool.map(card).join(''):'<span class="empty">Nothing unscheduled. Drag a course here to take it off the plan.</span>';
-  const pc=crOf(S.pool),pd=crOf(S.pool.filter(id=>S.courses[id].done));
-  $('poolCr').textContent=S.pool.length?`${S.pool.length} course${S.pool.length>1?'s':''}, ${pc} cr${pd?', '+pd+' cr as transfer/AP':''}`:'';
+  $('poolCr').textContent=S.pool.length?`${S.pool.length} course${S.pool.length>1?'s':''}, ${crOf(S.pool)} cr, not counted`:'Courses here do not count';
   const bin=$('bin'),svg=$('arrows');
   bin.innerHTML='';bin.appendChild(svg);
   let n=0;
@@ -601,69 +567,95 @@ function renderBoard(){
 <button type="button" data-rmt="${i}" aria-label="Remove ${esc(L[i])}" title="Remove this term (its courses go to Unscheduled)">&times;</button></header>
 <div class="tmsg">${V.tIss[i].map(x=>`<div class="${x.t}">${esc(x.m)}</div>`).join('')}</div>
 <div class="list drop" data-list="${t.id}">${t.list.map(card).join('')}</div>
-${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${ss.toLowerCase()} session after ${esc(L[i])}">+ ${ss} session</button>`:''}</section>`}).join('')+'<button type="button" class="addT" data-act="addterm">+ Add semester</button>');
+${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${ss.toLowerCase()} session after ${esc(L[i])}">+ ${ss} session</button>`:''}</section>`}).join('')+(S.major?'<button type="button" class="addT" data-act="addterm">+ Add semester</button>':''));
+  fitPicks();
   requestAnimationFrame(drawArrows);
 }
 function renderStats(){
-  const all=Object.values(S.courses),tot=all.filter(c=>c.bs).reduce((a,c)=>a+(+c.cr||0),0),dn=all.filter(c=>c.done&&c.bs).reduce((a,c)=>a+(+c.cr||0),0);
-  $('sub').textContent=`${P().name} curriculum (department flowchart revised ${P().rev})`;
+  const pos=V.pos,ids=Object.keys(S.courses);
+  const tot=+S.cur.total||0;
+  const dn=ids.filter(id=>{const c=S.courses[id];return c.done&&c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
   $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
   $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
-  const ga=gpaOf(Object.keys(S.courses));$('gpaStat').hidden=!ga;
+  const ga=gpaOf(ids,pos);$('gpaStat').hidden=!ga;
   if(ga){$('sGpa').textContent=ga.g.toFixed(2);$('sGpaL').textContent=`GPA from ${ga.cr} graded cr`}
   const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
   $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
   $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
   const list=[];
   S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push({id,...x,where:L[i]})));V.tIss[i].forEach(x=>list.push({id:null,...x,where:L[i]}))});
-  V.gIss.forEach(x=>list.push({id:null,...x,where:'4+1'}));
+  V.gIss.forEach(x=>list.push({id:null,...x,where:'Plan'}));
   const ne=list.filter(x=>x.t==='e').length,nw=list.length-ne;
   const b=$('issBtn');
   b.textContent=list.length?`${ne} conflict${ne===1?'':'s'}, ${nw} warning${nw===1?'':'s'}`:'No conflicts';
   b.classList.toggle('clean',!list.length);
-  $('issUl').innerHTML=list.length?list.map(x=>`<li class="${x.t}"><button type="button" ${x.id?`data-go="${esc(x.id)}"`:''}><b>${x.id?esc(S.courses[x.id].code):esc(x.where)}</b>${esc(x.m)}${x.id?' ('+esc(x.where)+')':''}</button></li>`).join(''):'<li>No conflicts in the current plan.</li>';
+  $('issUl').innerHTML=list.length?list.map(x=>`<li class="${x.t}"><button type="button" ${x.id?`data-go="${esc(x.id)}"`:''}><b>${x.id?esc(shown(S.courses[x.id])):esc(x.where)}</b>${esc(x.m)}${x.id?' ('+esc(x.where)+')':''}</button></li>`).join(''):'<li>No conflicts in the current plan.</li>';
   if(!list.length&&!$('issList').hidden){$('issList').hidden=true;b.setAttribute('aria-expanded','false')}
-  $('undoBtn').disabled=!hist.length;
-  $('yr').value=S.start;$('prog').value=S.prog;$('p41').checked=S.p41;
+  $('undoBtn').disabled=!hist.length;$('p41').checked=S.p41;
   $('allArrows').checked=!!ui.all;$('remember').checked=!!ui.remember;
+  renderPickers();
 }
-function chips(arr,kind){
+function renderPickers(){
+  const ms=majors();if(S.major&&!ms.some(m=>m.major===S.major))ms.push({major:S.major,name:S.cur.name});
+  $('major').innerHTML=(S.major?'':'<option value="">Choose a major</option>')+ms.map(m=>`<option value="${esc(m.major)}"${m.major===S.major?' selected':''}>${esc(m.name)}</option>`).join('');
+  const ys=yearsFor(S.major).map(e=>({year:e.year,label:e.label}));
+  if(S.major&&!ys.some(y=>y.year===S.year))ys.push({year:S.year,label:S.cur.label});
+  ys.sort((a,b)=>b.year-a.year);
+  $('cyear').innerHTML=ys.map((y,i)=>`<option value="${y.year}"${y.year===S.year?' selected':''}>${esc(y.label)} curriculum${i===0&&IDX.length?' (latest)':''}</option>`).join('');
+  $('cyear').hidden=!S.major;
+  const lt=latest(S.major),nw=$('newer');
+  if(lt&&lt.year>S.year){nw.hidden=false;nw.textContent='A newer '+lt.label+' curriculum is available'}else nw.hidden=true;
+}
+function chips(arr,kind,editable){
   if(!arr.length)return '<span class="none">None</span>';
   return arr.map(p=>{const c=S.courses[p];const b=V.bad.has(kind==='dep'?sel+'>'+p:p+'>'+sel);
-    return `<span class="chip${b?' bad':c.done?' ok':''}"><button type="button" data-go="${esc(p)}">${esc(c.code)}</button>${kind!=='dep'?`<button type="button" data-rm="${kind}:${esc(p)}" aria-label="Remove ${esc(c.code)}">&times;</button>`:''}</span>`}).join('');
+    return `<span class="chip${b?' bad':''}"><button type="button" data-go="${esc(p)}">${esc(shown(c))}</button>${editable?`<button type="button" data-rm="${kind}:${esc(p)}" aria-label="Remove ${esc(shown(c))}">&times;</button>`:''}</span>`}).join('');
 }
-function opts(excl){return Object.keys(S.courses).filter(k=>k!==sel&&!excl.includes(k)).sort((a,b)=>S.courses[a].code.localeCompare(S.courses[b].code)).map(k=>`<option value="${esc(k)}">${esc(S.courses[k].code)}: ${esc(S.courses[k].title)}</option>`).join('')}
+function opts(excl){return Object.keys(S.courses).filter(k=>k!==sel&&!excl.includes(k)).sort((a,b)=>shown(S.courses[a]).localeCompare(shown(S.courses[b]))).map(k=>`<option value="${esc(k)}">${esc(shown(S.courses[k]))}${S.courses[k].choice?'':': '+esc(S.courses[k].title)}</option>`).join('')}
 function renderPanel(){
   const p=$('panel');
   if(!sel||!S.courses[sel]){p.hidden=true;document.body.classList.remove('open');return}
   p.hidden=false;document.body.classList.add('open');
   const c=S.courses[sel],L=labels(),cur=where(sel)===S.pool?'pool':(S.terms.find(t=>t.list.includes(sel))||{}).id,is=V.iss[sel]||[];
-  p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(c.code)}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
+  const lk=locked(c),offTxt={'':'Fall and spring',F:'Fall only',S:'Spring only'}[c.off];
+  const termSel=`<label>Term<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled (not counted)</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label>`;
+  let mid;
+  if(lk){
+    mid=`<div class="ro"><b>Title</b>${esc(c.title)}</div><div class="f2"><div class="ro"><b>Credits</b>${esc(c.cr)}</div><div class="ro"><b>Offered</b>${offTxt}</div></div>${termSel}
+<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre',false)}</div>
+<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co',false)}</div>
+<p class="lock">Required course. Its details come from the ${esc(S.cur.name)} ${esc(S.cur.label)} curriculum and cannot be changed or deleted.</p>`;
+  }else{
+    const nameRow=c.choice
+      ?`<div class="ro"><b>Requirement</b>${esc(c.title)}</div><div class="f2"><label>Course you chose<input id="d-pick" value="${esc(c.pick)}" placeholder="e.g. MIE 597" autocomplete="off"${c.options.length?` list="dlp-${esc(sel)}"`:''}></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div>${c.options.length?`<datalist id="dlp-${esc(sel)}">${c.options.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`
+      :`<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div><label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>`;
+    mid=`${nameRow}
+${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}${c.req?' disabled':''}> Counts toward the BS degree</label></div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
+<div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label>${termSel}</div>
+<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre',true)}</div>
+<select id="d-addpre" aria-label="Add a prerequisite"><option value="">Add prerequisite</option>${opts(c.pre)}</select>
+<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co',true)}</div>
+<select id="d-addco" aria-label="Add a concurrent prerequisite"><option value="">Add concurrent prerequisite</option>${opts(c.co)}</select>`;
+  }
+  p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(shown(c))}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
 <label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>
 ${c.done?`<label>Grade (optional, used for the GPA estimate)<select id="d-grade"><option value="">No grade / pass</option>${Object.keys(GP).map(g=>`<option${c.grade===g?' selected':''}>${g}</option>`).join('')}</select></label>`:''}
 ${is.length?`<ul class="pis">${is.map(x=>`<li class="${x.t}">${esc(x.m)}</li>`).join('')}</ul>`:''}
-<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div>
-<label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>
-${isGrad(c.code)||!c.req?`<div class="gnote">${isGrad(c.code)?'Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.':'Added course.'}<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:''}
-<div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label>
-<label>Term<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label></div>
-<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>
-<select id="d-addpre" aria-label="Add a prerequisite"><option value="">Add prerequisite</option>${opts(c.pre)}</select>
-<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>
-<select id="d-addco" aria-label="Add a concurrent prerequisite"><option value="">Add concurrent prerequisite</option>${opts(c.co)}</select>
-<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep')}</div>
+${mid}
+<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep',false)}</div>
 <label>Notes<textarea id="d-note" placeholder="Section, instructor, substitution approval...">${esc(c.note||'')}</textarea></label>
-<button type="button" class="del" data-act="del">Delete course</button>`;
+${!c.req?'<button type="button" class="del" data-act="del">Delete course</button>':''}`;
 }
 function render(){renderBoard();renderStats();render41();renderPanel()}
 
 /* ---------- arrows ---------- */
 function drawArrows(){
-  const bin=$('bin'),svg=$('arrows');if(!bin||!svg)return;
+  const bin=$('bin'),svg=$('arrows');if(!bin||!svg||!V)return;
   const B=bin.getBoundingClientRect();
   svg.setAttribute('width',bin.scrollWidth);svg.setAttribute('height',bin.scrollHeight);
   const box=id=>{const el=bin.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(!el)return null;const r=el.getBoundingClientRect();return {l:r.left-B.left,t:r.top-B.top,w:r.width,h:r.height}};
-  let out=`<defs>${['n','s','b'].map(k=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${k==='n'?'mute':k==='s'?'pre':'err'})"/></marker>`).join('')}</defs>`;
+  let out=`<defs>${['n','s','b'].map(k=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" style="fill:var(--${k==='n'?'mute':k==='s'?'pre':'errbd'})"/></marker>`).join('')}</defs>`;
   for(const id of Object.keys(S.courses)){
     const c=S.courses[id];
     for(const [arr,co] of [[c.pre,false],[c.co,true]])for(const p of arr){
@@ -675,7 +667,7 @@ function drawArrows(){
       else if(Z.l+Z.w<A.l-2){const x1=A.l,y1=A.t+A.h/2,x2=Z.l+Z.w,y2=Z.t+Z.h/2,k=Math.max(24,(x1-x2)/2);d=`M${x1},${y1}C${x1-k},${y1} ${x2+k},${y2} ${x2},${y2}`}
       else{const x1=A.l,y1=A.t+A.h/2,x2=Z.l,y2=Z.t+Z.h/2;d=`M${x1},${y1}C${x1-26},${y1} ${x2-26},${y2} ${x2},${y2}`}
       const k=isBad?'b':isSel?'s':'n';
-      out+=`<path d="${d}" fill="none" style="stroke:var(--${k==='b'?'err':k==='s'?'pre':'mute'})" stroke-width="${k==='n'?1.3:2.2}"${co?' stroke-dasharray="5 4"':''} opacity="${k==='n'?.55:1}" marker-end="url(#m${k})"/>`;
+      out+=`<path d="${d}" fill="none" style="stroke:var(--${k==='b'?'errbd':k==='s'?'pre':'mute'})" stroke-width="${k==='n'?1.3:2.2}"${co?' stroke-dasharray="5 4"':''} opacity="${k==='n'?.55:1}" marker-end="url(#m${k})"/>`;
     }
   }
   svg.innerHTML=out;
@@ -729,7 +721,7 @@ function endDrag(ok){
 }
 document.addEventListener('pointerdown',e=>{
   if(e.button!==0||drag)return;
-  const el=e.target.closest('.card');if(!el||e.target.closest('.ck'))return;
+  const el=e.target.closest('.card');if(!el||e.target.closest('.ck,input,select,textarea,button'))return;
   pend={el,id:el.dataset.id,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,type:e.pointerType,timer:null};
   if(e.pointerType!=='mouse'){const p=pend;p.timer=setTimeout(()=>{if(pend===p){if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){};startDrag()}},280)}
 });
@@ -745,15 +737,26 @@ addEventListener('pointerup',()=>{
 });
 addEventListener('pointercancel',()=>{if(pend){clearTimeout(pend.timer);pend=null}if(drag)endDrag(false)});
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
-document.addEventListener('contextmenu',e=>{if(drag||e.target.closest('.card'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(drag||(e.target.closest('.card')&&!e.target.closest('input')))e.preventDefault()});
 
 /* ---------- modal ---------- */
 function modal(html){$('mbox').innerHTML=html;$('modal').hidden=false;const f=$('mbox').querySelector('button');if(f)f.focus()}
-function closeModal(){$('modal').hidden=true;$('prog').value=S.prog}
-$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-function pickHTML(){return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence. Nothing is saved unless you save a plan file.</p>
-<div class="pick"><button type="button" data-act="pick" data-p="IE">Industrial Engineering<small>Flowchart revised ${PROGS.IE.rev}</small></button><button type="button" data-act="pick" data-p="ME">Mechanical Engineering<small>Flowchart revised ${PROGS.ME.rev}</small></button></div>
+function closeModal(){$('modal').hidden=true;renderPickers()}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&S.major)closeModal()});
+function pickHTML(){
+  const ms=majors();
+  return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top. Nothing is saved unless you save a plan file.</p>
+<div class="pick">${ms.map(m=>{const l=latest(m.major);return `<button type="button" data-act="pick" data-major="${esc(m.major)}" data-year="${l.year}">${esc(m.name)}<small>${esc(l.label)} curriculum</small></button>`}).join('')}</div>
 <div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`}
+function confirmSwitch(major,year){
+  const e=IDX.find(x=>x.major===major&&x.year===year);if(!e)return;
+  if(!S.major){startPlan(major,year);return}
+  modal(`<h2>Start a ${esc(e.name)} ${esc(e.label)} plan?</h2><p>This starts a new plan from that curriculum and replaces your current plan. Save a plan file first if you want to keep it.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" data-act="savefile">Save plan file</button><button type="button" class="pri" data-act="pick" data-major="${esc(major)}" data-year="${year}">Start new plan</button></div>`);
+}
+async function startPlan(major,year){
+  let d;try{d=await loadCur(major,+year)}catch(err){modal(`<h2>Could not load that curriculum</h2><p>${esc(err.message)}. Check your connection and try again.</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
+  closeModal();sel=null;commit(()=>{S=fromCurriculum(d)});dirty=false;showDataCheck(d);setSt('New '+d.name+' plan, not saved');
+}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -762,20 +765,21 @@ document.addEventListener('click',e=>{
   if(t.dataset.go!==undefined){select(t.dataset.go);return}
   if(t.dataset.sess!==undefined){const i=+t.dataset.sess,ss=S.terms[i].season==='Fall'?'Winter':'Summer';commit(()=>S.terms.splice(i+1,0,{id:tid(),season:ss,list:[],ms:!!S.terms[i].ms}));return}
   if(t.dataset.rmt!==undefined){const i=+t.dataset.rmt;commit(()=>{const [r]=S.terms.splice(i,1);S.pool.push(...r.list)});return}
-  if(t.dataset.rm){const [k,p]=t.dataset.rm.split(':');commit(()=>{const c=S.courses[sel];c[k]=c[k].filter(x=>x!==p)});return}
+  if(t.dataset.rm){const [k,p]=t.dataset.rm.split(':');const c=S.courses[sel];if(c&&!locked(c))commit(()=>{c[k]=c[k].filter(x=>x!==p)});return}
   if(a==='undo')undo();
   else if(a==='close')select(null);
   else if(a==='addterm'){let k=S.terms.length-1;while(k>=0&&!/Fall|Spring/.test(S.terms[k].season))k--;const l=S.terms[S.terms.length-1],b=k>=0?S.terms[k]:null;commit(()=>S.terms.push({id:tid(),season:b?NEXT_END[b.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
-  else if(a==='add'){const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',grade:'',bs:false,req:false};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
+  else if(a==='add'){if(!S.major)return;const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',grade:'',bs:false,req:false,choice:false,pick:'',options:[]};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
   else if(a==='del'){
-    if(t.dataset.arm){const id=sel;sel=null;commit(()=>{const l=where(id);if(l)l.splice(l.indexOf(id),1);delete S.courses[id];Object.values(S.courses).forEach(c=>{c.pre=c.pre.filter(x=>x!==id);c.co=c.co.filter(x=>x!==id)})})}
+    const id=sel,c=S.courses[id];if(!c||c.req)return;
+    if(t.dataset.arm){sel=null;commit(()=>{const l=where(id);if(l)l.splice(l.indexOf(id),1);delete S.courses[id];Object.values(S.courses).forEach(x=>{x.pre=x.pre.filter(y=>y!==id);x.co=x.co.filter(y=>y!==id)})})}
     else{t.dataset.arm='1';t.textContent='Click again to delete (Undo restores it)'}
   }
-  else if(a==='reset')modal(`<h2>Start over?</h2><p>This clears the current plan, including check marks, grades, and custom courses. Undo can bring it back during this visit, and any plan file you saved is unaffected.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" class="pri" data-act="showpick">Choose a major</button></div>`);
+  else if(a==='reset'){if(!IDX.length)return;modal(`<h2>Start over?</h2><p>This clears the current plan, including check marks, grades, chosen electives, and added courses. Undo can bring it back during this visit, and any plan file you saved is unaffected.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" class="pri" data-act="showpick">Choose a major</button></div>`)}
   else if(a==='showpick')modal(pickHTML());
-  else if(a==='pick'){const p=t.dataset.p,st=S.start;closeModal();sel=null;commit(()=>{S=defaults(p);S.start=st});dirty=false;setSt('New '+PROGS[p].name+' plan, not saved')}
+  else if(a==='pick')startPlan(t.dataset.major,+t.dataset.year);
   else if(a==='savefile')saveFile();
-  else if(a==='openfile'){closeModal();$('fileIn').click()}
+  else if(a==='openfile'){$('modal').hidden=true;$('fileIn').click()}
   else if(a==='print'){sel=null;renderPanel();ui.all=false;drawArrows();window.print()}
   else if(a==='mclose')closeModal();
 });
@@ -783,11 +787,14 @@ $('fileIn').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   let s=null;try{s=JSON.parse(await f.text())}catch(_){}
   if(!valid(s)){modal(`<h2>That file could not be opened</h2><p>Choose a plan file saved from this page (a .json file).</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
-  delete s.app;sel=null;commit(()=>{S=clean(s)});dirty=false;setSt('Opened '+f.name);
+  delete s.app;
+  const maj=s.major||s.prog||'IE',yr=+(s.year||s.start)||0;
+  if(!s.cur&&IDX.some(x=>x.major===maj&&x.year===yr)){try{await loadCur(maj,yr)}catch(_){}}
+  $('modal').hidden=true;sel=null;commit(()=>{S=clean(s)});dirty=false;$('dataErr').hidden=true;setSt('Opened '+f.name);
 });
-$('prog').addEventListener('change',e=>{const p=e.target.value;if(p===S.prog)return;
-  modal(`<h2>Switch to ${esc(PROGS[p].name)}?</h2><p>This starts a new plan from the ${esc(PROGS[p].name)} flowchart and replaces your current ${esc(P().name)} plan. Save a plan file first if you want to keep it.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" data-act="savefile">Save plan file</button><button type="button" class="pri" data-act="pick" data-p="${p}">Start ${esc(PROGS[p].name)} plan</button></div>`)});
-$('p41').addEventListener('change',e=>{const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
+$('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
+$('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
+$('p41').addEventListener('change',e=>{if(!S.major){e.target.checked=false;return}const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
 $('gpa').addEventListener('input',e=>{S.gpa=e.target.value;S.savedAt=Date.now();render41();save()});
 $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
   if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}setSt('Kept on this device')}
@@ -795,50 +802,77 @@ $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi(
 $('issBtn').addEventListener('click',()=>{const l=$('issList');l.hidden=!l.hidden;$('issBtn').setAttribute('aria-expanded',String(!l.hidden))});
 $('allArrows').addEventListener('change',e=>{ui.all=e.target.checked;saveUi();drawArrows()});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderBoard()});
-$('yr').addEventListener('change',e=>{const v=parseInt(e.target.value,10);if(v>1900&&v<2200)commit(()=>S.start=v)});
 
+const TEXT_FIELDS=['d-code','d-title','d-cr','d-note','d-pick'];
+let editSnap=null;
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.closest)return;
+  if((t.closest('#panel')&&TEXT_FIELDS.includes(t.id))||t.dataset.pick!==undefined)editSnap=JSON.stringify(S)});
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.done){const id=t.dataset.done;commit(()=>S.courses[id].done=t.checked);return}
   if(t.dataset.season!==undefined){const i=+t.dataset.season;commit(()=>S.terms[i].season=t.value);return}
+  if(t.dataset.pick!==undefined){editSnap=null;render();return}
   if(!sel||!t.closest('#panel'))return;
   const c=S.courses[sel];
   if(t.id==='d-done')commit(()=>c.done=t.checked);
   else if(t.id==='d-grade')commit(()=>c.grade=t.value);
+  else if(t.id==='d-term')commit(()=>moveTo(sel,t.value,null));
+  else if(locked(c))return;
   else if(t.id==='d-bs')commit(()=>c.bs=t.checked);
   else if(t.id==='d-off')commit(()=>c.off=t.value);
-  else if(t.id==='d-term')commit(()=>moveTo(sel,t.value,null));
   else if(t.id==='d-addpre'&&t.value){const v=t.value;commit(()=>{c.pre.push(v);c.co=c.co.filter(x=>x!==v)})}
   else if(t.id==='d-addco'&&t.value){const v=t.value;commit(()=>{c.co.push(v);c.pre=c.pre.filter(x=>x!==v)})}
-  else if(t.id==='d-code'){editSnap=null;renderPanel()}
-  else if(['d-title','d-cr','d-note'].includes(t.id))editSnap=null;
+  else if(t.id==='d-code'||t.id==='d-pick'){editSnap=null;render()}
+  else if(TEXT_FIELDS.includes(t.id))editSnap=null;
 });
-let editSnap=null;
-document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#panel')&&['d-code','d-title','d-cr','d-note'].includes(e.target.id))editSnap=JSON.stringify(S)});
 document.addEventListener('input',e=>{
-  const t=e.target;if(!sel||!['d-code','d-title','d-cr','d-note'].includes(t.id))return;
+  const t=e.target;
+  if(t.dataset.pick!==undefined){const c=S.courses[t.dataset.pick];if(!c||!c.choice)return;
+    if(editSnap){hist.push(editSnap);editSnap=null}
+    c.pick=t.value.replace(/\n/g,' ');fitPicks(t.parentNode);S.savedAt=Date.now();if(sel===t.dataset.pick){const pt=$('pTitle');if(pt)pt.textContent=shown(c);const dp=$('d-pick');if(dp&&dp!==t)dp.value=t.value}
+    save();return}
+  if(!sel||!TEXT_FIELDS.includes(t.id))return;
+  const c=S.courses[sel];if(t.id!=='d-note'&&locked(c))return;
   if(editSnap){hist.push(editSnap);editSnap=null}
-  const c=S.courses[sel];
-  if(t.id==='d-code'){c.code=t.value;$('pTitle').textContent=t.value}
-  else if(t.id==='d-title')c.title=t.value;
+  if(t.id==='d-code'){if(c.req)return;c.code=t.value;$('pTitle').textContent=shown(c)}
+  else if(t.id==='d-pick'){if(!c.choice)return;c.pick=t.value;$('pTitle').textContent=shown(c);const ci=document.querySelector(`.card [data-pick="${CSS.escape(sel)}"]`);if(ci){ci.value=t.value;fitPicks(ci.parentNode)}}
+  else if(t.id==='d-title'){if(c.req)return;c.title=t.value}
   else if(t.id==='d-cr')c.cr=Math.max(0,parseFloat(t.value)||0);
   else c.note=t.value;
   S.savedAt=Date.now();
-  if(t.id!=='d-note'){renderBoard();renderStats();render41()}
+  if(t.id==='d-cr'){renderBoard();renderStats();render41()}
   save();
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(drag){endDrag(false);return}if(!$('modal').hidden){closeModal();return}if(sel)select(null);return}
+  if(e.key==='Escape'){if(drag){endDrag(false);return}if(!$('modal').hidden&&S.major){closeModal();return}if(sel)select(null);return}
   const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.pick!==undefined){e.preventDefault();e.target.blur();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!inField){e.preventDefault();undo();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();const id=e.target.dataset.id;select(sel===id?null:id)}
 });
 
+/* ---------- start ---------- */
+function emptyPlan(){return {v:3,major:'',year:new Date().getFullYear(),cur:{name:'',label:'',rev:'',total:0,excl:[]},courses:{},terms:[],pool:[],p41:false,gpa:'',savedAt:0}}
 {const [y,m,d]=APP_REV.split('-').map(Number);const txt='App last revised '+new Date(y,m-1,d).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
- $('revTop').textContent=txt;$('revFoot').textContent=txt;
- $('flowRev').textContent='Department flowcharts: IE revised '+PROGS.IE.rev+', ME revised '+PROGS.ME.rev;}
-render();
-if(fromDevice)setSt('Loaded from this device');else modal(pickHTML());
+ $('revTop').textContent=txt;$('revFoot').textContent=txt;}
+S=emptyPlan();render();
+(async()=>{
+  let saved=null;
+  if(ui.remember){try{const j=localStorage.getItem(LS);if(j){const s=JSON.parse(j);if(valid(s))saved=s}}catch(e){}}
+  try{await loadIndex()}catch(err){
+    $('flowRev').textContent='';
+    if(saved){S=clean(saved);render();setSt('Loaded from this device (curriculum list unavailable)');return}
+    modal(`<h2>Could not load the curriculum list</h2><p>The planner needs its curriculum files. Check your connection and reload. You can still open a saved plan file.</p><div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`);
+    return;
+  }
+  $('flowRev').textContent='Curricula: '+IDX.map(e=>e.name+' '+e.label).join(', ');
+  if(saved){
+    const maj=saved.major||saved.prog,yr=+(saved.year||saved.start)||0;
+    if(maj&&IDX.some(x=>x.major===maj&&x.year===yr)){try{await loadCur(maj,yr)}catch(_){}}
+    if(!S.major){S=clean(saved);render();setSt('Loaded from this device')}return;
+  }
+  render();if(!S.major)modal(pickHTML());
+})();
 }
 </script>
 </body>

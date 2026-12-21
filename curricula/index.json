@@ -1,0 +1,18 @@
+{
+ "curricula": [
+  {
+   "major": "IE",
+   "name": "Industrial Engineering",
+   "year": 2026,
+   "label": "2026-27",
+   "file": "curricula/ie-2026.json"
+  },
+  {
+   "major": "ME",
+   "name": "Mechanical Engineering",
+   "year": 2026,
+   "label": "2026-27",
+   "file": "curricula/me-2026.json"
+  }
+ ]
+}
