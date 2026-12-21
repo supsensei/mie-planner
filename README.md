@@ -1,4 +1,4 @@
-# MIE curriculum planner
+# MIE Curriculum Planner
 
 A drag-and-drop four-year course planner for UMass Amherst Mechanical Engineering and Industrial Engineering undergraduates, with a 4+1 BS/MS planning option.
 
