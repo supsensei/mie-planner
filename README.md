@@ -29,6 +29,12 @@ Everything is in `index.html`. The curricula are in the `PROGS` object near the 
 
 When a flowchart is revised, edit those lines and the `rev` date, then commit. Students' saved plan files still open after an update.
 
+With every change to the app, update `APP_REV` (the line just above `PROGS`). It sets the "App last revised" date shown in the header and footer.
+
+### Branding
+
+Colors and fonts follow the [UMass Amherst brand guide](https://www.umass.edu/brand/visual-identity): maroon #840028 and black #212721 with the neutral grays, Open Sans for text and Lora for headings. To show the official Riccio College of Engineering lockup in the header, add the white (reversed) version from the UMass brand toolkit to this repo as `logo.svg`. The page shows it when the file is present and falls back to text when it is not.
+
 ### Data sources
 
 - Course sequences: MIE department flowcharts (IE revised 7/20/2026, ME revised 7/14/2026).

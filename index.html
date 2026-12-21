@@ -6,17 +6,18 @@
 <title>MIE curriculum planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141112);--ink:light-dark(#1b1516,#f1eceb);--mute:light-dark(#665c5e,#a99fa1);--line:light-dark(#ddd4d2,#3a3133);--col:light-dark(#f4efee,#1c1718);--card:light-dark(#ffffff,#272122);--mar:light-dark(#881c1c,#5e1414);--acc:light-dark(#881c1c,#ef9a9a);--err:light-dark(#c01418,#ff7474);--errbg:light-dark(#fdeaea,#3b1a1b);--warn:light-dark(#9a5b00,#f2b650);--warnbg:light-dark(#fff3d9,#3a2c12);--pre:light-dark(#1f5fa8,#86b8ff);--prebg:light-dark(#e9f1fb,#17212e);--dep:light-dark(#0b6f6a,#62d2c9)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161817);--ink:light-dark(#212721,#eef0ef);--mute:light-dark(#505759,#a2aaad);--line:light-dark(#d5d9da,#373a36);--col:light-dark(#f1f2f2,#1e2120);--card:light-dark(#ffffff,#272b29);--mar:#840028;--blk:#212721;--acc:light-dark(#840028,#e58aa3);--err:light-dark(#840028,#ff8b73);--errbd:light-dark(#840028,#fe3b1f);--errbg:light-dark(#f8e6ec,#3a1420);--warn:light-dark(#5e4b3c,#ffc72c);--warnbd:#cb6015;--warnbg:light-dark(#fff3d4,#3a3012);--pre:light-dark(#002554,#00aec7);--prebg:light-dark(#e7ecf2,#102231);--dep:light-dark(#44693d,#86c8bc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Open Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 .band{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--pre)}
+h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 :focus-visible{outline:3px solid var(--pre);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -26,20 +27,33 @@ a{color:var(--pre)}
 <style>
 .top{background:var(--mar);color:#fff;padding-block:22px 20px;display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between}
 .top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:700}
-.top p{margin:6px 0 0;color:#f3dede;font-size:15px}
+.top p{margin:6px 0 0;color:#f1d9e0;font-size:15px}
 .stats{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end}
 .big{font-size:34px;font-weight:700;line-height:1}
-.big small{font-size:17px;font-weight:600;color:#f3dede}
-.lab{font-size:14px;color:#f3dede}
+.big small{font-size:17px;font-weight:600;color:#f1d9e0}
+.lab{font-size:14px;color:#f1d9e0}
 .bar{height:8px;width:200px;max-width:60vw;background:rgba(255,255,255,.25);border-radius:4px;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:#fff;width:0}
-#issBtn{background:#fff;color:#881c1c;border:0;border-radius:6px;padding:10px 14px;font-weight:700;min-height:44px}
+#issBtn{background:#fff;color:#840028;border:0;border-radius:6px;padding:10px 14px;font-weight:700;min-height:44px}
 #issBtn.clean{background:rgba(255,255,255,.18);color:#fff}
 </style>
+<style>
+.util{background:var(--blk);color:#fff;font-size:14px;padding-block:7px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
+.util b{font-weight:700}
+.util span{color:#d5d9da}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand img{height:56px;width:auto}
+.top .rev{font-size:13px;color:#f1d9e0;margin-top:2px}
+</style>
+<div class="band util"><div><b>UMass Amherst</b> &nbsp;|&nbsp; Riccio College of Engineering</div><span>Department of Mechanical and Industrial Engineering</span></div>
 <header class="band top">
-  <div>
-    <h1>MIE curriculum planner</h1>
-    <p id="sub">Mechanical and Industrial Engineering</p>
+  <div class="brand">
+    <img src="logo.svg" alt="UMass Amherst Riccio College of Engineering" onerror="this.remove()">
+    <div>
+      <h1>MIE curriculum planner</h1>
+      <p id="sub">Mechanical and Industrial Engineering</p>
+      <p class="rev" id="revTop"></p>
+    </div>
   </div>
   <div class="stats">
     <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="bar"><i id="sBar"></i></div></div>
@@ -164,8 +178,8 @@ a{color:var(--pre)}
 .term .tmsg{font-size:13px;line-height:1.3;padding:0 8px}.term .tmsg div{padding-top:4px}
 .term .tmsg .e{color:var(--err)}.term .tmsg .w{color:var(--warn)}
 .term.d-ok{border-color:var(--pre)}
-.term.d-no{border-color:var(--err);background:var(--errbg)}
-.term.d-meh{border-color:var(--warn);background:var(--warnbg)}
+.term.d-no{border-color:var(--errbd);background:var(--errbg)}
+.term.d-meh{border-color:var(--warnbd);background:var(--warnbg)}
 .addT{flex:0 0 120px;border:2px dashed var(--line);border-radius:8px;background:none;color:var(--mute);font-weight:600;min-height:140px}
 .addT:hover{border-color:var(--acc);color:var(--acc)}
 </style>
@@ -176,7 +190,7 @@ a{color:var(--pre)}
 .card{position:relative;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:7px 8px 6px 36px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.04)}
 .card:hover{border-color:var(--mute)}
 .card .ck{position:absolute;left:0;top:0;width:34px;height:40px;display:grid;place-items:center;cursor:pointer}
-.card .ck input{width:19px;height:19px;accent-color:#881c1c;cursor:pointer;margin:0}
+.card .ck input{width:19px;height:19px;accent-color:#840028;cursor:pointer;margin:0}
 .card .cc{font-weight:700;font-size:16px;line-height:1.2}
 .card .ct{font-size:13px;line-height:1.25;color:var(--mute);margin-top:1px}
 .card .cm{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13px;color:var(--mute);margin-top:4px}
@@ -184,11 +198,11 @@ a{color:var(--pre)}
 .card .cm .g{border-color:var(--pre);color:var(--pre);font-weight:600}
 .card .cm .gr{color:var(--ink);font-weight:700}
 .card .cm .f{margin-left:auto;font-weight:700;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;color:#fff}
-.card.err{border-color:var(--err);background:var(--errbg)}.card.err .f{background:var(--err)}
-.card.warn{border-color:var(--warn);background:var(--warnbg)}.card.warn .f{background:var(--warn)}
+.card.err{border-color:var(--errbd);background:var(--errbg)}.card.err .f{background:var(--errbd)}
+.card.warn{border-color:var(--warnbd);background:var(--warnbg)}.card.warn .f{background:var(--warnbd)}
 .card.done .cc{text-decoration:line-through;text-decoration-thickness:1px;color:var(--mute)}
 .card.done{background:var(--col)}
-.card.sel{outline:3px solid var(--acc);outline-offset:1px}
+.card.sel{outline:3px solid var(--ink);outline-offset:1px}
 .card.pre{outline:2px solid var(--pre);outline-offset:1px}
 .card.dep{outline:2px dashed var(--dep);outline-offset:1px}
 .card.dim{opacity:.3}
@@ -210,7 +224,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 #panel textarea{min-height:70px;resize:vertical}
 #panel .f2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
 #panel .dn{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;font-weight:600;min-height:44px}
-#panel .dn input{width:22px;height:22px;accent-color:#881c1c}
+#panel .dn input{width:22px;height:22px;accent-color:#840028}
 #panel .gnote{background:var(--prebg);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:14px}
 #panel .gnote .dn{font-size:15px;min-height:36px;margin:0}
 .x{border:1px solid var(--line);background:var(--card);border-radius:6px;width:44px;height:44px;font-size:22px}
@@ -236,7 +250,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .mbox p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
 .mrow button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
-.mrow .pri{background:#881c1c;border-color:#881c1c;color:#fff;font-weight:600}
+.mrow .pri{background:#840028;border-color:#840028;color:#fff;font-weight:600}
 .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
 .pick button{min-height:88px;border:2px solid var(--line);background:var(--card);border-radius:8px;padding:12px;text-align:left;font-size:19px;font-weight:700;line-height:1.2}
 .pick button small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:4px}
@@ -253,8 +267,29 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .card{box-shadow:none;break-inside:avoid}body.open .top,body.open .pool,body.open .boardh,body.open #board,body.open #s41{margin-right:0}}
 </style>
 
+<style>
+.foot{background:var(--blk);color:#d5d9da;padding-block:22px;margin-top:8px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}
+.foot b{color:#fff}
+.foot a{color:#fff}
+.foot p{margin:0 0 4px}
+@media print{.foot{background:none;color:#000}.foot b,.foot a{color:#000}}
+</style>
+<footer class="band foot">
+  <div>
+    <p><b>MIE curriculum planner</b> &middot; <span id="revFoot"></span></p>
+    <p>UMass Amherst Riccio College of Engineering, Department of Mechanical and Industrial Engineering. Maintained by Prof. Frank Sup.</p>
+    <p>A planning aid, not an official degree audit. Confirm your plan with your advisor and SPIRE.</p>
+  </div>
+  <div>
+    <p id="flowRev"></p>
+    <p><a href="https://github.com/supsensei/mie-planner">Source and change history on GitHub</a></p>
+  </div>
+</footer>
+
 <script>
 {
+/* ---------- app revision: update this date with each change ---------- */
+const APP_REV='2026-12-21';
 /* ---------- curricula (edit here when a flowchart is revised) ----------
    [id, code, title, credits, offered ('F' fall only, 'S' spring only, '' both),
     prerequisites (earlier term), concurrent prerequisites (same term or earlier), default note] */
@@ -799,6 +834,9 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();const id=e.target.dataset.id;select(sel===id?null:id)}
 });
 
+{const [y,m,d]=APP_REV.split('-').map(Number);const txt='App last revised '+new Date(y,m-1,d).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+ $('revTop').textContent=txt;$('revFoot').textContent=txt;
+ $('flowRev').textContent='Department flowcharts: IE revised '+PROGS.IE.rev+', ME revised '+PROGS.ME.rev;}
 render();
 if(fromDevice)setSt('Loaded from this device');else modal(pickHTML());
 }
