@@ -60,7 +60,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
     </div>
   </div>
   <div class="stats">
-    <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab" id="sPlanL">credits planned</div><div class="bar"><i id="sBar"></i></div></div>
+    <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="lab" id="sPlanL"></div><div class="bar"><i id="sBar"></i></div></div>
     <div><div class="big" id="sEnd">Spring</div><div class="lab" id="sEndL">BS finishes</div></div>
     <button id="issBtn" type="button" aria-expanded="false" aria-controls="issList">0 issues</button>
   </div>
@@ -648,11 +648,13 @@ ${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${
 function renderStats(){
   const pos=V.pos,ids=Object.keys(S.courses);
   const tot=+S.cur.total||0;
-  const dn=ids.filter(id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const inBS=id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms};
+  const pl=ids.filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const dn=ids.filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
   $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
   $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
-  $('sPlanL').textContent=S.major&&dn<tot?`credits planned (${tot-dn} short)`:'credits planned';
+  $('sPlanL').textContent=!S.major?'':pl<tot?`${pl} planned, ${tot-pl} short`:`${pl} planned`;
   const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
   $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
   $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
@@ -888,9 +890,11 @@ function buildSummary(){
   const terms=S.terms.map((t,i)=>t.list.length?`<div class="t"><h2>${esc(L[i])}${t.ms?' (MS year)':''}, ${termCr(t)} credits</h2><table>${head}${t.list.map(row).join('')}</table></div>`:'').join('');
   const un=S.pool.length?`<div class="t"><h2>Unscheduled (not counted)</h2><table>${head}${S.pool.map(row).join('')}</table></div>`:'';
   const list=[];S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push(`${esc(shown(S.courses[id]))} (${esc(L[i])}): ${esc(x.m)}`)));V.tIss[i].forEach(x=>list.push(`${esc(L[i])}: ${esc(x.m)}`))});V.gIss.forEach(x=>list.push(esc(x.m)));
-  const dn=Object.keys(S.courses).filter(id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const inBS=id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms};
+  const pl=Object.keys(S.courses).filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const dn=Object.keys(S.courses).filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
-  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
 ${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
