@@ -52,3 +52,7 @@ With every change to the app, update `APP_REV` near the top of the script in `in
 - Course sequences: MIE department flowcharts (IE revised 7/20/2026, ME revised 7/14/2026).
 - Prerequisites: flowchart arrows, checked against Five College course schedule listings where available. MIE 402 uses an older listing and should be confirmed.
 - 4+1 rules: [MIE accelerated master's FAQ](https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs) and the [Graduate Bulletin](https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html). The 30-credit MS total is an assumption to confirm.
+
+### Accessibility
+
+Checked against WCAG 2.1 AA on December 21, 2026 with axe-core (light and dark mode, desktop and phone), plus keyboard, reflow at 320 px, and text-spacing tests. Every action has a keyboard path: each course code is a button that opens its details, and "Move to" replaces dragging. Moves are announced to screen readers. Not yet tested with a person using a screen reader.
