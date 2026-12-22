@@ -778,7 +778,7 @@ function closeModal(){$('modal').hidden=true;renderPickers()}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&S.major)closeModal()});
 function pickHTML(){
   const ms=majors();
-  return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top. Nothing is saved unless you save a plan file.</p>
+  return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top. Your plan is kept in this browser as you work; Save plan file makes a copy you can open on any computer.</p>
 <div class="pick">${ms.map(m=>{const l=latest(m.major);return `<button type="button" data-act="pick" data-major="${esc(m.major)}" data-year="${l.year}">${esc(m.name)}<small>${esc(l.label)} curriculum</small></button>`}).join('')}</div>
 <div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`}
 function confirmSwitch(major,year){
