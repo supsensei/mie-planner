@@ -43,6 +43,9 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .util span{color:#d5d9da}
 .brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .brand img{height:56px;width:auto}
+.proto{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border-radius:5px;background:#ffc72c;color:#212721;font:700 15px/1.3 "Open Sans",system-ui,sans-serif;letter-spacing:0}
+@media (max-width:700px){.proto{display:table;margin:8px 0 0}}
+.top .protoNote{margin:6px 0 0;font-size:14px;color:#fff;font-weight:600}
 .top .rev{font-size:13px;color:#f1d9e0;margin-top:2px}
 </style>
 <div class="band util"><div><b>UMass Amherst</b> &nbsp;|&nbsp; Riccio College of Engineering</div><span>Department of Mechanical and Industrial Engineering</span></div>
@@ -50,7 +53,8 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   <div class="brand">
     <img src="logo.svg" alt="UMass Amherst Riccio College of Engineering" onerror="this.remove()">
     <div>
-      <h1>MIE Curriculum Planner</h1>
+      <h1>MIE Curriculum Planner <span class="proto">Prototype</span></h1>
+      <p class="protoNote">Prototype for testing. Course data has not been reviewed by the department; confirm everything with your advisor.</p>
       <p id="sub">Mechanical and Industrial Engineering</p>
       <p class="rev" id="revTop"></p>
     </div>
@@ -847,7 +851,7 @@ function buildSummary(){
   const list=[];S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push(`${esc(shown(S.courses[id]))} (${esc(L[i])}): ${esc(x.m)}`)));V.tIss[i].forEach(x=>list.push(`${esc(L[i])}: ${esc(x.m)}`))});V.gIss.forEach(x=>list.push(esc(x.m)));
   const dn=Object.keys(S.courses).filter(id=>{const c=S.courses[id];return c.done&&c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
-  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
 ${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit. Confirm with your advisor and SPIRE.</p>`;
