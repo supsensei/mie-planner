@@ -377,6 +377,7 @@ function clean(s){
     if(!GP.hasOwnProperty(c.grade))c.grade='';
     if(c.req===undefined)c.req=!/^c[0-9a-z]{6,}$/.test(id);
     if(c.bs===undefined)c.bs=c.req;
+    if(!c.req){c.pre=[];c.co=[]}
     if(c.choice===undefined){const dc=def[id];c.choice=!!(dc&&dc.choice);
       if(c.choice&&dc&&c.code!==dc.code){c.pick=c.code;c.code=dc.code;c.title=dc.title}}
     if(!Array.isArray(c.options))c.options=def[id]&&Array.isArray(def[id].options)?[...def[id].options]:[];
@@ -592,12 +593,11 @@ function renderPickers(){
   const lt=latest(S.major),nw=$('newer');
   if(lt&&lt.year>S.year){nw.hidden=false;nw.textContent='A newer '+lt.label+' curriculum is available'}else nw.hidden=true;
 }
-function chips(arr,kind,editable){
+function chips(arr,kind){
   if(!arr.length)return '<span class="none">None</span>';
   return arr.map(p=>{const c=S.courses[p];const b=V.bad.has(kind==='dep'?sel+'>'+p:p+'>'+sel);
-    return `<span class="chip${b?' bad':''}"><button type="button" data-go="${esc(p)}">${esc(shown(c))}</button>${editable?`<button type="button" data-rm="${kind}:${esc(p)}" aria-label="Remove ${esc(shown(c))}">&times;</button>`:''}</span>`}).join('');
+    return `<span class="chip${b?' bad':''}"><button type="button" data-go="${esc(p)}">${esc(shown(c))}</button></span>`}).join('');
 }
-function opts(excl){return Object.keys(S.courses).filter(k=>k!==sel&&!excl.includes(k)).sort((a,b)=>shown(S.courses[a]).localeCompare(shown(S.courses[b]))).map(k=>`<option value="${esc(k)}">${esc(shown(S.courses[k]))}${S.courses[k].choice?'':': '+esc(S.courses[k].title)}</option>`).join('')}
 function renderPanel(){
   const p=$('panel');
   if(!sel||!S.courses[sel]){p.hidden=true;document.body.classList.remove('open');return}
@@ -608,8 +608,8 @@ function renderPanel(){
   let mid;
   if(lk){
     mid=`<div class="ro"><b>Title</b>${esc(c.title)}</div><div class="f2"><div class="ro"><b>Credits</b>${esc(c.cr)}</div><div class="ro"><b>Offered</b>${offTxt}</div></div>${termSel}
-<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre',false)}</div>
-<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co',false)}</div>
+<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>
+<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>
 <p class="lock">Required course. Its details come from the ${esc(S.cur.name)} ${esc(S.cur.label)} curriculum and cannot be changed or deleted.</p>`;
   }else{
     const nameRow=c.choice
@@ -618,17 +618,15 @@ function renderPanel(){
     mid=`${nameRow}
 ${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}${c.req?' disabled':''}> Counts toward the BS degree</label></div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
 <div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label>${termSel}</div>
-<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre',true)}</div>
-<select id="d-addpre" aria-label="Add a prerequisite"><option value="">Add prerequisite</option>${opts(c.pre)}</select>
-<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co',true)}</div>
-<select id="d-addco" aria-label="Add a concurrent prerequisite"><option value="">Add concurrent prerequisite</option>${opts(c.co)}</select>`;
+${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>`:''}
+${c.co.length?`<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>`:''}`;
   }
   p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(shown(c))}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
 <label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>
 ${c.done?`<label>Grade (optional, used for the GPA estimate)<select id="d-grade"><option value="">No grade / pass</option>${Object.keys(GP).map(g=>`<option${c.grade===g?' selected':''}>${g}</option>`).join('')}</select></label>`:''}
 ${is.length?`<ul class="pis">${is.map(x=>`<li class="${x.t}">${esc(x.m)}</li>`).join('')}</ul>`:''}
 ${mid}
-<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep',false)}</div>
+${lk||deps(sel).length?`<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep')}</div>`:''}
 <label>Notes<textarea id="d-note" placeholder="Section, instructor, substitution approval...">${esc(c.note||'')}</textarea></label>
 ${!c.req?'<button type="button" class="del" data-act="del">Delete course</button>':''}`;
 }
@@ -750,7 +748,6 @@ document.addEventListener('click',e=>{
   if(t.dataset.go!==undefined){select(t.dataset.go);return}
   if(t.dataset.sess!==undefined){const i=+t.dataset.sess,ss=S.terms[i].season==='Fall'?'Winter':'Summer';commit(()=>S.terms.splice(i+1,0,{id:tid(),season:ss,list:[],ms:!!S.terms[i].ms}));return}
   if(t.dataset.rmt!==undefined){const i=+t.dataset.rmt;commit(()=>{const [r]=S.terms.splice(i,1);S.pool.push(...r.list)});return}
-  if(t.dataset.rm){const [k,p]=t.dataset.rm.split(':');const c=S.courses[sel];if(c&&!locked(c))commit(()=>{c[k]=c[k].filter(x=>x!==p)});return}
   if(a==='undo')undo();
   else if(a==='close')select(null);
   else if(a==='addterm'){let k=S.terms.length-1;while(k>=0&&!/Fall|Spring/.test(S.terms[k].season))k--;const l=S.terms[S.terms.length-1],b=k>=0?S.terms[k]:null;commit(()=>S.terms.push({id:tid(),season:b?NEXT_END[b.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
@@ -804,8 +801,6 @@ document.addEventListener('change',e=>{
   else if(locked(c))return;
   else if(t.id==='d-bs')commit(()=>c.bs=t.checked);
   else if(t.id==='d-off')commit(()=>c.off=t.value);
-  else if(t.id==='d-addpre'&&t.value){const v=t.value;commit(()=>{c.pre.push(v);c.co=c.co.filter(x=>x!==v)})}
-  else if(t.id==='d-addco'&&t.value){const v=t.value;commit(()=>{c.co.push(v);c.pre=c.pre.filter(x=>x!==v)})}
   else if(t.id==='d-code'||t.id==='d-pick'){editSnap=null;render()}
   else if(TEXT_FIELDS.includes(t.id))editSnap=null;
 });
