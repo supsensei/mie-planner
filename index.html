@@ -60,7 +60,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
     </div>
   </div>
   <div class="stats">
-    <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="bar"><i id="sBar"></i></div></div>
+    <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab" id="sPlanL">credits planned</div><div class="bar"><i id="sBar"></i></div></div>
     <div><div class="big" id="sEnd">Spring</div><div class="lab" id="sEndL">BS finishes</div></div>
     <button id="issBtn" type="button" aria-expanded="false" aria-controls="issList">0 issues</button>
   </div>
@@ -149,6 +149,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   <div class="g41">
     <div>
       <div class="verdict none" id="verdict"></div>
+      <p class="src" style="margin:0 0 8px">Planning checks only. Official status is in SPIRE's Academic Requirements report.</p>
       <p class="gpaNote"><b>GPA requirement:</b> fast-track admission requires a cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. With a GPA from 2.75 to 3.5 you can still apply with a full application.</p>
       <ul class="ck41" id="ck41"></ul>
     </div>
@@ -507,8 +508,8 @@ function check(){
   const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity);
   if(dv.length&&dv.every(id=>S.courses[id].pick.trim()||S.courses[id].done)){
     const on=k=>dv.some(id=>S.courses[id].div===k&&pos[id]>=0);
-    if(!on('DU'))gIss.push({t:'w',m:'Gen ed diversity: none of your scheduled Social World courses is marked DU (U.S. diversity). You need one.'});
-    if(!on('DG'))gIss.push({t:'w',m:'Gen ed diversity: none of your scheduled Social World courses is marked DG (global diversity). You need one.'});
+    if(!on('DU'))gIss.push({t:'w',m:'Your plan has no Social World course marked DU (U.S. diversity) yet. You need one.'});
+    if(!on('DG'))gIss.push({t:'w',m:'Your plan has no Social World course marked DG (global diversity) yet. You need one.'});
   }
   const unsched=S.pool.filter(id=>S.courses[id].req);
   if(unsched.length)gIss.push({t:'w',m:unsched.length+' required course'+(unsched.length>1?'s are':' is')+' unscheduled: '+unsched.map(id=>shown(S.courses[id])).join(', ')});
@@ -573,7 +574,7 @@ function render41(){
   const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
   const f=facts41(V),L=labels();
   const planOk=f.late300.length===0&&f.tech.length<=2&&f.transferAll.length<=4&&f.cr500<=9&&f.msLow.length===0&&f.sumCount<=2&&f.bsLate.length===0&&f.unsched.length===0;
-  const vd=$('verdict');vd.textContent=planOk?'This plan fits the 4+1 course rules.':'This plan needs the changes marked below to fit the 4+1 rules.';vd.className='verdict '+(planOk?'ok':'mid');
+  const vd=$('verdict');vd.textContent=planOk?'This plan fits the 4+1 planning rules.':'This plan needs the changes marked below to fit the 4+1 planning rules.';vd.className='verdict '+(planOk?'ok':'mid');
   const item=(ok,t,sub)=>`<li class="${ok===null?'q':ok?'y':'n'}"><b>${ok===null?'?':ok?'\u2713':'\u2717'}</b><span>${t}${sub?`<small>${sub}</small>`:''}</span></li>`;
   const codes=a=>a.map(id=>esc(shown(S.courses[id]))).join(', ');
   const jl=f.jEnd>=0?esc(L[f.jEnd]):'junior spring';
@@ -639,10 +640,11 @@ ${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${
 function renderStats(){
   const pos=V.pos,ids=Object.keys(S.courses);
   const tot=+S.cur.total||0;
-  const dn=ids.filter(id=>{const c=S.courses[id];return c.done&&c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const dn=ids.filter(id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
   $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
   $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
+  $('sPlanL').textContent=S.major&&dn<tot?`credits planned (${tot-dn} short)`:'credits planned';
   const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
   $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
   $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
@@ -695,7 +697,7 @@ function renderPanel(){
       :`<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div><label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>`;
     mid=`${nameRow}
 ${c.diversity?(()=>{const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity&&V.pos[id]>=0),hu=dv.some(id=>S.courses[id].div==='DU'),hg=dv.some(id=>S.courses[id].div==='DG');
-  return `<label>Diversity designation (check SPIRE for the course you chose)<select id="d-div"><option value=""${!c.div?' selected':''}>Neither DU nor DG</option><option value="DU"${c.div==='DU'?' selected':''}>DU: U.S. diversity</option><option value="DG"${c.div==='DG'?' selected':''}>DG: global diversity</option></select></label><p class="lock">Across your Social World courses: DU ${hu?'\u2713 done':'still needed'}, DG ${hg?'\u2713 done':'still needed'}.</p>`})():''}
+  return `<label>Diversity designation (check SPIRE for the course you chose)<select id="d-div"><option value=""${!c.div?' selected':''}>Neither DU nor DG</option><option value="DU"${c.div==='DU'?' selected':''}>DU: U.S. diversity</option><option value="DG"${c.div==='DG'?' selected':''}>DG: global diversity</option></select></label><p class="lock">Your plan so far: DU ${hu?'\u2713':'still needed'}, DG ${hg?'\u2713':'still needed'}. Official status is in SPIRE's Academic Requirements report.</p>`})():''}
 ${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two graduate <b>technical electives</b> can count toward both degrees. A graduate course that fills any other BS requirement counts toward the BS only.${c.req?'':`<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS (untick to count it toward the MS instead)</label>`}</div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
 <div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label></div>
 ${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>`:''}
@@ -878,9 +880,9 @@ function buildSummary(){
   const terms=S.terms.map((t,i)=>t.list.length?`<div class="t"><h2>${esc(L[i])}${t.ms?' (MS year)':''}, ${termCr(t)} credits</h2><table>${head}${t.list.map(row).join('')}</table></div>`:'').join('');
   const un=S.pool.length?`<div class="t"><h2>Unscheduled (not counted)</h2><table>${head}${S.pool.map(row).join('')}</table></div>`:'';
   const list=[];S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push(`${esc(shown(S.courses[id]))} (${esc(L[i])}): ${esc(x.m)}`)));V.tIss[i].forEach(x=>list.push(`${esc(L[i])}: ${esc(x.m)}`))});V.gIss.forEach(x=>list.push(esc(x.m)));
-  const dn=Object.keys(S.courses).filter(id=>{const c=S.courses[id];return c.done&&c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const dn=Object.keys(S.courses).filter(id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
-  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
 ${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;

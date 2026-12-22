@@ -10,7 +10,7 @@ Live page: https://supsensei.github.io/mie-planner/
 - Drag courses between terms (on a phone, tap a course and use "Move to"). Prerequisite conflicts, fall-only or spring-only courses, and heavy or light terms are flagged.
 - Type the course you chose into each elective slot. Tap a slot to see what it requires and a link to the approved list.
 - Required courses cannot be changed or deleted. Use "+ Add a course" for anything extra. Courses left in Unscheduled do not count toward credits or prerequisites.
-- Turn on "Plan a 4+1 BS/MS" to check your plan against the accelerated master's rules.
+- Turn on "Plan a 4+1 BS/MS" to check your plan against the accelerated master's planning rules. The header shows credits planned out of the total.
 - Your plan is kept in this browser automatically. On a shared computer, use More > Clear this plan from this computer when you finish. Save plan file makes a copy you can open anywhere, or drag the file onto the page to open it.
 - More > Print prints a summary of your terms, chosen electives and open conflicts.
 
