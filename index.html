@@ -113,9 +113,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .g41{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 32px;margin-top:10px}
 .verdict{font-size:20px;font-weight:700;line-height:1.25;margin:4px 0 8px}
 .verdict.ok{color:var(--pre)}.verdict.mid{color:var(--warn)}.verdict.bad{color:var(--err)}.verdict.none{color:var(--ink)}
-.gpaRow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
-.gpaRow input{width:110px;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px}
-.gpaRow span{font-size:14px;color:var(--mute)}
+.gpaNote{margin:6px 0 12px;font-size:15px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .ck41{list-style:none;margin:0;padding:0}
 .ck41 li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
 .ck41 li b{font-size:17px;line-height:1.3}
@@ -131,15 +129,13 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   <h2 id="h41">4+1 accelerated BS/MS</h2>
   <div class="g41">
     <div>
-      <div class="verdict none" id="verdict">Enter your GPA to check eligibility.</div>
-      <div class="gpaRow"><label for="gpa">Cumulative GPA from SPIRE</label><input type="number" id="gpa" min="0" max="4" step="0.01" inputmode="decimal" placeholder="e.g. 3.6"><span id="gpaNote"></span></div>
+      <div class="verdict none" id="verdict"></div>
+      <p class="gpaNote"><b>GPA requirement:</b> fast-track admission requires a cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. With a GPA from 2.75 to 3.5 you can still apply with a full application.</p>
       <ul class="ck41" id="ck41"></ul>
     </div>
     <div>
       <div id="ms41"></div>
       <ul class="facts">
-        <li><b>Fast-track:</b> cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. No GRE, letters, or personal statement.</li>
-        <li><b>GPA from 2.75 to 3.5:</b> you can still apply with a full application.</li>
         <li>Admission is conditional on finishing the BS; fast-track also requires a BS cumulative GPA of 3.5 or higher.</li>
         <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them can also count toward the BS. 600-level courses need instructor permission.</li>
         <li>MS options: Mechanical Engineering, Industrial Engineering and Operations Research, Manufacturing Engineering, or Engineering Management.</li>
@@ -271,7 +267,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 <div id="modal" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
 <style>
-@media print{.tools,.hint,#issList,#panel,#modal,.addT,.term header select,.term header button,#arrows,.gpaRow input,.src{display:none!important}
+@media print{.tools,.hint,#issList,#panel,#modal,.addT,.term header select,.term header button,#arrows,.src{display:none!important}
 .pool:has(.empty){display:none}
 .top{background:none;color:#000;padding-block:0 8px}.top p,.lab,.big small{color:#333}.bar,#issBtn{display:none}
 #s41{background:none;break-inside:avoid}
@@ -500,25 +496,14 @@ function facts41(VV){
 function render41(){
   const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
   const f=facts41(V),L=labels();
-  const man=parseFloat(S.gpa),hasMan=!isNaN(man)&&man>=0&&man<=4.001;
-  const est=f.jrGpa||f.allGpa;
-  const g=hasMan?man:(est?est.g:null);
-  $('gpaNote').textContent=hasMan?'Using the GPA you entered.':est?`Estimated ${est.g.toFixed(2)} from ${est.cr} graded credits in this plan. SPIRE is the official number.`:'Or add grades to completed courses.';
-  const planOk=f.late300.length===0&&f.dbl.length<=2&&f.grads.length<=4&&f.bsLate.length===0;
-  let v,cls;
-  if(g===null){v='Enter your GPA to see whether you qualify.';cls='none'}
-  else if(g>=3.5){v=planOk?`GPA ${g.toFixed(2)}: fast-track eligible, and this plan fits the 4+1 rules.`:`GPA ${g.toFixed(2)} meets fast-track, but the plan needs the changes marked below.`;cls=planOk?'ok':'mid'}
-  else if(g>=2.75){v=`GPA ${g.toFixed(2)}: you can apply with a full application. Fast-track needs 3.5.`;cls='mid'}
-  else{v=`GPA ${g.toFixed(2)} is below the 2.75 the department lists for applying. Talk to the MIE academic advisor.`;cls='bad'}
-  const vd=$('verdict');vd.textContent=v;vd.className='verdict '+cls;
+  const planOk=f.late300.length===0&&f.dbl.length<=2&&f.grads.length<=4&&f.bsLate.length===0&&f.unsched.length===0;
+  const vd=$('verdict');vd.textContent=planOk?'This plan fits the 4+1 course rules.':'This plan needs the changes marked below to fit the 4+1 rules.';vd.className='verdict '+(planOk?'ok':'mid');
   const item=(ok,t,sub)=>`<li class="${ok===null?'q':ok?'y':'n'}"><b>${ok===null?'?':ok?'\u2713':'\u2717'}</b><span>${t}${sub?`<small>${sub}</small>`:''}</span></li>`;
   const codes=a=>a.map(id=>esc(shown(S.courses[id]))).join(', ');
   const jl=f.jEnd>=0?esc(L[f.jEnd]):'junior spring';
-  const basis=!hasMan&&est&&est.cr<30?`Fast-track GPA must be based on at least 30 credits; this estimate uses ${est.cr}.`:'';
   const appT=f.sFall>=0?L[f.sFall]:'fall of senior year';
   let dl='';if(f.lastBS>=0){const lb=L[f.lastBS],y=yearOf(lb);dl=S.terms[f.lastBS].season==='Fall'?`Finishing the BS in ${lb}: apply by October 1, ${y}, for a spring start.`:`Finishing the BS in ${lb}: apply by January 15, ${y}, for a fall start.`}
   $('ck41').innerHTML=[
-    item(g===null?null:g>=3.5,'GPA of 3.5 or higher at the end of junior year',basis),
     item(f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''),
     item(f.dbl.length<=2,`Graduate courses double counted toward the BS: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'),
     item(f.grads.length<=4,`Graduate courses transferring to the MS: ${f.grads.length} of 4`,f.tr.length?'MS only: '+codes(f.tr):''),
@@ -527,7 +512,6 @@ function render41(){
   ].join('');
   const pct=Math.min(100,f.msCr/30*100);
   $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">Counts up to 4 transferred graduate courses plus everything in the MS-year terms. 30 credits is assumed from the program's course counts; confirm in the MIE Graduate Handbook.</p>`;
-  const pg=$('gpa');if(document.activeElement!==pg)pg.value=S.gpa;
 }
 
 /* ---------- rendering ---------- */
@@ -796,7 +780,6 @@ $('fileIn').addEventListener('change',async e=>{
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
 $('p41').addEventListener('change',e=>{if(!S.major){e.target.checked=false;return}const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
-$('gpa').addEventListener('input',e=>{S.gpa=e.target.value;S.savedAt=Date.now();render41();save()});
 $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
   if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}setSt('Kept on this device')}
   else{try{localStorage.removeItem(LS)}catch(_){}setSt(dirty?'Unsaved changes: save a plan file to keep them':'Not kept on this device')}});
