@@ -129,7 +129,13 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 <style>
 #s41{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--prebg);padding-block:18px}
 #s41 h2{margin:0 0 4px;font-size:24px;line-height:1.1}
-.g41{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 32px;margin-top:10px}
+#s41>*{max-width:820px}
+.apply41{margin:8px 0 0;font-size:15px}
+.more41{margin-top:10px}
+.more41 summary{cursor:pointer;font-weight:600;color:var(--pre);min-height:40px;display:flex;align-items:center}
+.more41[open] summary{margin-bottom:6px}
+#ck41:empty{display:none}
+.msl{font-size:14px;color:var(--mute);margin-left:8px;font-weight:400}
 .verdict{font-size:20px;font-weight:700;line-height:1.25;margin:4px 0 8px}
 .verdict.ok{color:var(--pre)}.verdict.mid{color:var(--warn)}.verdict.bad{color:var(--err)}.verdict.none{color:var(--ink)}
 .gpaNote{margin:6px 0 12px;font-size:15px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
@@ -146,23 +152,22 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 </style>
 <section class="band" id="s41" hidden aria-labelledby="h41">
   <h2 id="h41">4+1 accelerated BS/MS</h2>
-  <div class="g41">
-    <div>
-      <div class="verdict none" id="verdict"></div>
-      <p class="src" style="margin:0 0 8px">Planning checks only. Official status is in SPIRE's Academic Requirements report.</p>
-      <p class="gpaNote"><b>GPA requirement:</b> fast-track admission requires a cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. With a GPA from 2.75 to 3.5 you can still apply with a full application.</p>
-      <ul class="ck41" id="ck41"></ul>
-    </div>
-    <div>
-      <div id="ms41"></div>
-      <ul class="facts">
-        <li>Admission is conditional on finishing the BS; fast-track also requires a BS cumulative GPA of 3.5 or higher.</li>
-        <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them, taken as technical electives, can also count toward the BS. 600-level courses need instructor permission.</li>
-        <li>MS options: Mechanical Engineering, Industrial Engineering and Operations Research, Manufacturing Engineering, or Engineering Management.</li>
-      </ul>
-      <p class="src">Sources: <a href="https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs">MIE accelerated master's FAQ</a> , the <a href="https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html">Graduate Bulletin</a>, and the <a href="https://www.umass.edu/engineering/book/mie-graduate-program-handbook/masters-programs">MIE Graduate Handbook</a>. Rules can change; check with the MIE academic advisor.</p>
-    </div>
-  </div>
+  <div class="verdict none" id="verdict"></div>
+  <div id="ms41"></div>
+  <ul class="ck41" id="ck41"></ul>
+  <p class="apply41" id="apply41"></p>
+  <details class="more41">
+    <summary>All checks, rules and sources</summary>
+    <ul class="ck41" id="ck41all"></ul>
+    <p class="gpaNote"><b>GPA requirement:</b> fast-track admission requires a cumulative GPA of 3.5 or higher at the end of junior year, based on at least 30 credits of engineering or required courses, including all required 300-level MIE courses. With a GPA from 2.75 to 3.5 you can still apply with a full application.</p>
+    <ul class="facts">
+      <li>Admission is conditional on finishing the BS; fast-track also requires a BS cumulative GPA of 3.5 or higher.</li>
+      <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them, taken as technical electives, can also count toward the BS. 600-level courses need instructor permission.</li>
+      <li>The MS needs 30 credits, at least 21 of them 600-level and at most 9 at the 500 level. Each MS program also has required courses.</li>
+      <li>MS options: Mechanical Engineering, Industrial Engineering and Operations Research, Manufacturing Engineering, or Engineering Management.</li>
+    </ul>
+    <p class="src">Planning checks only. Official status is in SPIRE's Academic Requirements report. Sources: <a href="https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs">MIE accelerated master's FAQ</a>, the <a href="https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html">Graduate Bulletin</a>, and the <a href="https://www.umass.edu/engineering/book/mie-graduate-program-handbook/masters-programs">MIE Graduate Handbook</a>.</p>
+  </details>
 </section>
 
 <style>
@@ -580,19 +585,22 @@ function render41(){
   const jl=f.jEnd>=0?esc(L[f.jEnd]):'junior spring';
   const appT=f.sFall>=0?L[f.sFall]:'fall of senior year';
   let dl='';if(f.lastBS>=0){const lb=L[f.lastBS],y=yearOf(lb);dl=S.terms[f.lastBS].season==='Fall'?`Finishing the BS in ${lb}: apply by October 1, ${y}, for a spring start.`:`Finishing the BS in ${lb}: apply by January 15, ${y}, for a fall start.`}
-  $('ck41').innerHTML=[
-    item(f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''),
-    item(f.tech.length<=2,`Graduate technical electives counting toward both degrees: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl)+(f.bsOnly.length?'. BS only: '+codes(f.bsOnly):''):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'),
-    item(f.transferAll.length<=4,`Graduate courses transferring to the MS: ${f.transfer.length} of 4`,f.msOnly.length?'MS only: '+codes(f.msOnly):''),
-    item(f.cr500<=9,`500-level credits counting toward the MS: ${f.cr500} (maximum 9)`,''),
-    item(f.cr600>=21?true:null,`600-level credits counting toward the MS: ${f.cr600} (minimum 21)`,f.cr600<21?'Still needed: '+(21-f.cr600)+' credits':''),
-    ...(f.msLow.length?[item(false,'MS-year courses below 500 level','Do not count toward the MS: '+codes(f.msLow))]:[]),
-    ...(f.sumCount>2?[item(false,`Summer before the MS year: ${f.sumCount} courses`,'At most two online or independent study courses')]:[]),
-    item(f.bsLate.length===0&&f.unsched.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''),
-    item(null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl))
-  ].join('');
+  const items=[
+    [f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''],
+    [f.tech.length<=2,`Graduate technical electives counting toward both degrees: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl)+(f.bsOnly.length?'. BS only: '+codes(f.bsOnly):''):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'],
+    [f.transferAll.length<=4,`Graduate courses transferring to the MS: ${f.transfer.length} of 4`,f.msOnly.length?'MS only: '+codes(f.msOnly):''],
+    [f.cr500<=9,`500-level credits counting toward the MS: ${f.cr500} (maximum 9)`,''],
+    [f.cr600>=21?true:null,`600-level credits counting toward the MS: ${f.cr600} (minimum 21)`,f.cr600<21?'Still needed: '+(21-f.cr600)+' credits':''],
+    ...(f.msLow.length?[[false,'MS-year courses below 500 level','Do not count toward the MS: '+codes(f.msLow)]]:[]),
+    ...(f.sumCount>2?[[false,`Summer before the MS year: ${f.sumCount} courses`,'At most two online or independent study courses']]:[]),
+    [f.bsLate.length===0&&f.unsched.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''],
+    [null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl)]
+  ];
+  $('ck41').innerHTML=items.filter(x=>x[0]===false).map(x=>item(...x)).join('');
+  $('ck41all').innerHTML=items.map(x=>item(...x)).join('');
+  $('apply41').innerHTML=f.lastBS>=0?`<b>Apply:</b> during ${esc(appT)}, ${esc(S.terms[f.lastBS].season==='Fall'?'by October 1, '+yearOf(L[f.lastBS]):'by January 15, '+yearOf(L[f.lastBS]))}.`:'';
   const pct=Math.min(100,f.msCr/30*100);
-  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">Counts only 500 and 600 level courses: up to 4 transferred graduate courses plus those in the MS-year terms. The MS needs 30 credits, at least 21 of them 600-level and at most 9 at the 500 level. Each MS program also has required courses; see the MIE Graduate Handbook.</p>`;
+  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30<span class="msl">600-level ${f.cr600} (need 21) &middot; 500-level ${f.cr500} (max 9)</span></div><div class="meter"><i style="width:${pct}%"></i></div>`;
 }
 
 /* ---------- rendering ---------- */
