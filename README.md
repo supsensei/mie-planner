@@ -7,12 +7,12 @@ Live page: https://supsensei.github.io/mie-planner/
 ## For students
 
 - Pick your major. The planner loads the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top.
-- Drag courses between terms. Prerequisite conflicts, fall-only or spring-only courses, and heavy or light terms are flagged.
-- Type the course you chose into each elective slot (technical electives, gen eds).
-- Required courses cannot be changed or deleted. You can add courses. Courses left in Unscheduled do not count toward credits or prerequisites.
-- Check off completed courses. Optional grades give a GPA estimate.
-- Turn on "Plan a 4+1 BS/MS" to see whether you qualify for the accelerated master's program and whether your plan fits its rules.
-- Your plan stays on your own computer. Use **Save plan file** to keep it and **Open plan file** to continue later. Nothing is sent to a server.
+- Drag courses between terms (on a phone, tap a course and use "Move to"). Prerequisite conflicts, fall-only or spring-only courses, and heavy or light terms are flagged.
+- Type the course you chose into each elective slot. Tap a slot to see what it requires and a link to the approved list.
+- Required courses cannot be changed or deleted. Use "+ Add a course" for anything extra. Courses left in Unscheduled do not count toward credits or prerequisites.
+- Turn on "Plan a 4+1 BS/MS" to check your plan against the accelerated master's rules.
+- Your plan is kept in this browser automatically. On a shared computer, use More > Clear this plan from this computer when you finish. Save plan file makes a copy you can open anywhere, or drag the file onto the page to open it.
+- More > Print advisor summary prints a one-page list of your terms, chosen electives and open conflicts for an advising meeting.
 
 This is a planning aid, not an official degree audit. Confirm your plan with your advisor and SPIRE.
 
@@ -29,6 +29,7 @@ File fields:
 - `major`, `name`, `year`, `label` (for example "2026-27"), `flowchartRevised` (YYYY-MM-DD), `totalCredits`.
 - `courses`: one line per course with `id` (lower-case, unique in the file), `code`, `title`, `credits`, `offered` (`"F"` fall only, `"S"` spring only, `""` both), `prereqs` (ids that must be in an earlier term), `coreqs` (ids that may be in the same term), and optionally `note`.
   - Elective and gen-ed slots get `"choice": true`. Students type the course they chose into these slots. Optional `options` gives suggestions.
+  - Optional `info`: one or two sentences students see when they tap the course (use it to explain codes such as "SW DG/DU"). Optional `link`: an https address for the department's approved list or the gen-ed page, shown as a link in the same place.
 - `sequence`: the department's sample sequence, one list of ids per semester, starting with a fall semester.
 - `exclusive` (optional): pairs that should not share a term, as `[id, id, message]`.
 

@@ -28,6 +28,8 @@
       if (!['', 'F', 'S', undefined].includes(c.offered)) err(where + ': "offered" must be "", "F" or "S"');
       for (const k of ['prereqs', 'coreqs']) if (c[k] !== undefined && !Array.isArray(c[k])) err(where + ': "' + k + '" must be a list');
       if (c.choice !== undefined && typeof c.choice !== 'boolean') err(where + ': "choice" must be true or false');
+      if (c.info !== undefined && (typeof c.info !== 'string' || !c.info.trim())) err(where + ': "info" must be text');
+      if (c.link !== undefined && (typeof c.link !== 'string' || !/^https:\/\/\S+$/.test(c.link))) err(where + ': "link" must be a web address starting with https://');
       if (c.options !== undefined && (!Array.isArray(c.options) || c.options.some(o => typeof o !== 'string'))) err(where + ': "options" must be a list of text');
     });
 

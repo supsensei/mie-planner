@@ -73,6 +73,8 @@ Write each course on one line, as above, so people can review the file easily.
   - **coreqs**: ids of courses that may be taken in the same term or earlier. On UMass MIE flowcharts these are the dashed arrows ("prerequisite course that may be taken concurrently").
   - **choice**: `true` for any slot where the student picks the actual course: technical electives, department electives, free electives, and general education requirements (SW, HS, AL/AT, SB, BioS, DG/DU and similar). Leave it out for specific required courses.
   - **options** (optional): only when the flowchart names the specific alternatives, such as "ECON 103 or 104". Give each as "CODE Title".
+  - **info** (optional, choice slots): one or two plain sentences explaining what the slot requires, for example what "SW DG/DU" means. Base it on the flowchart legend or the university's published rules; if you are not sure, leave it out and report it.
+  - **link** (optional, choice slots): the https address of the department's approved-course list or the university gen-ed page for that slot. Only include addresses you were given or can confirm; never invent one.
   - **note** (optional): a short note students should see on that course, taken only from the flowchart's printed notes (for example a scheduling option). Do not invent advice.
 - **sequence**: the flowchart's semester columns in order, one list of ids per semester, starting with the first fall semester. Within each semester, list courses top to bottom as drawn. Every course id must appear exactly once.
 

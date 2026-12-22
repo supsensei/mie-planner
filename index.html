@@ -57,7 +57,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   </div>
   <div class="stats">
     <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="bar"><i id="sBar"></i></div></div>
-    <div id="gpaStat" hidden><div class="big" id="sGpa">0.00</div><div class="lab" id="sGpaL">GPA</div></div>
+    <div id="elStat" hidden><div class="big" id="sEl">0 <small>/ 0</small></div><div class="lab">electives chosen</div></div>
     <div><div class="big" id="sEnd">Spring</div><div class="lab" id="sEndL">BS finishes</div></div>
     <button id="issBtn" type="button" aria-expanded="false" aria-controls="issList">0 issues</button>
   </div>
@@ -70,7 +70,17 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .tools select{font-weight:700;font-size:16px}
 .tools label.p41{font-weight:700;border-color:var(--acc)}
 .tools input[type=search],.tools input[type=number]{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px}
-#q{width:180px}
+.tools .pri{background:#840028;border-color:#840028;color:#fff;font-weight:600}
+.tools .pri:hover{background:#6a0020;border-color:#6a0020}
+.more{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:45;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:8px;width:min(300px,calc(100vw - 32px));display:flex;flex-direction:column;gap:2px}
+.menu button,.menu label{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;border:0;border-radius:6px;background:none;padding:6px 10px;text-align:left;font-size:15px;cursor:pointer}
+.menu button:hover,.menu label:hover{background:var(--col)}
+.menu input[type=search]{width:100%;min-height:42px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:6px 10px;font-size:16px;margin-bottom:4px}
+.menu [data-act=clear],.menu [data-act=reset]{color:var(--err)}
+.tip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--prebg);padding-block:10px;font-size:15px;border-bottom:1px solid var(--line)}
+.tip[hidden]{display:none}
+.tip button{min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
 #newer{color:var(--pre);font-weight:600}
 .tools [hidden]{display:none!important}
 #dataErr{padding-block:10px;border-bottom:1px solid var(--line);background:var(--errbg);font-size:15px}
@@ -78,7 +88,6 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .tools .sp{flex:1}
 .tools .lbl{font-size:15px;color:var(--mute)}
 #saveSt{font-size:14px;color:var(--mute)}
-.hint{font-size:14px;color:var(--mute);padding-block:8px 0;margin:0}
 #issList{padding-block:10px;border-bottom:1px solid var(--line);background:var(--errbg)}
 #issList ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px}
 #issList button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 10px;text-align:left;min-height:40px}
@@ -90,22 +99,29 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   <select id="cyear" aria-label="Curriculum year"></select>
   <span id="newer" class="lbl" hidden></span>
   <label class="tg p41"><input type="checkbox" id="p41"> Plan a 4+1 BS/MS</label>
-  <button type="button" data-act="undo" id="undoBtn">Undo</button>
-  <label class="tg"><input type="checkbox" id="allArrows"> All arrows</label>
-  <button type="button" data-act="add">Add course</button>
-  <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
+  <button type="button" data-act="undo" id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+  <button type="button" data-act="redo" id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
   <span class="sp"></span>
-  <label class="tg" title="Keeps your plan in this browser between visits. Leave off on shared computers."><input type="checkbox" id="remember"> Remember on this device</label>
-  <span id="saveSt">New plan, not saved</span>
-  <button type="button" data-act="savefile">Save plan file</button>
-  <button type="button" data-act="openfile">Open plan file</button>
+  <span id="saveSt"></span>
+  <button type="button" data-act="savefile" class="pri">Save plan file</button>
+  <div class="more">
+    <button type="button" id="moreBtn" aria-expanded="false" aria-controls="moreMenu">More &#9662;</button>
+    <div id="moreMenu" class="menu" hidden>
+      <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
+      <button type="button" data-act="openfile">Open a plan file</button>
+      <button type="button" data-act="printsum">Print advisor summary</button>
+      <button type="button" data-act="print">Print the plan board</button>
+      <label><input type="checkbox" id="allArrows"> Show all prerequisite arrows</label>
+      <label><input type="checkbox" id="remember"> Remember this plan on this computer</label>
+      <button type="button" data-act="clear">Clear this plan from this computer</button>
+      <button type="button" data-act="reset">Start over</button>
+    </div>
+  </div>
   <input type="file" id="fileIn" accept=".json,application/json" hidden>
-  <button type="button" data-act="print">Print</button>
-  <button type="button" data-act="reset">Reset</button>
 </div>
 <div class="band" id="dataErr" hidden></div>
 <div class="band" id="issList" hidden><ul id="issUl"></ul></div>
-<p class="band hint">Drag a course to move it (on touch screens, press and hold first). Type the course you chose into each elective slot. Use + Winter session or + Summer session under a semester to add a session between semesters. Tap a course for details, its grade, or notes. Courses left in Unscheduled do not count. Your plan stays on your computer: use Save plan file to keep it. This is a planning aid, not an official degree audit; confirm your plan with your advisor and SPIRE.</p>
+<div class="band tip" id="tip" hidden><span><b>Tip:</b> drag a course to move it (on a phone, tap it and use "Move to"). Type the course you chose into each elective slot. Add winter or summer sessions with the buttons under each semester.</span><button type="button" data-act="tipclose">Got it</button></div>
 
 <style>
 #s41{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--prebg);padding-block:18px}
@@ -149,12 +165,15 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .pool{margin-top:12px}
 .pool h2,.boardh{font-size:18px;margin:0 0 6px;font-weight:700}
 .pool h2 span{font-weight:400;color:var(--mute);font-size:15px;margin-left:6px}
+.poolh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:6px}.poolh h2{margin:0}
+.addC{min-height:40px;border:1px dashed var(--mute);background:var(--bg);border-radius:6px;padding:6px 14px;font-weight:600;color:var(--ink)}
+.addC:hover{border-color:var(--acc);color:var(--acc)}
 #pool{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:8px;border:2px dashed var(--line);border-radius:8px;align-content:flex-start}
 #pool .card{width:200px}
 #pool .empty{color:var(--mute);font-size:15px;align-self:center;padding:0 6px}
 </style>
 <section class="band pool">
-  <h2>Unscheduled <span id="poolCr"></span></h2>
+  <div class="poolh"><h2>Unscheduled <span id="poolCr"></span></h2><button type="button" data-act="add" class="addC">+ Add a course</button></div>
   <div id="pool" class="drop" data-list="pool"></div>
 </section>
 
@@ -174,6 +193,15 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .term .tn em{font-style:normal;color:var(--pre);font-weight:700}
 .term select{border:1px solid var(--line);background:var(--card);border-radius:5px;font-size:14px;padding:4px 2px;min-height:32px;flex:1}
 @media print{.addS{display:none!important}}
+@media (max-width:700px){
+#board{overflow-x:visible}
+#bin{flex-direction:column;min-width:0;padding-inline:16px;gap:14px}
+.term,.term.sess{flex:none;width:auto;max-width:none}
+.term .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));min-height:70px}
+.term.sess .list{min-height:60px}
+.addT{flex:none;min-height:56px}
+#pool .card,#pool .ph{width:calc(50% - 4px)}
+}
 .term header button{border:1px solid var(--line);background:var(--card);border-radius:5px;width:32px;height:32px;padding:0;font-size:18px;line-height:1}
 .term .list{flex:1;display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;min-height:140px}
 .term .tmsg{font-size:13px;line-height:1.3;padding:0 8px}.term .tmsg div{padding-top:4px}
@@ -211,6 +239,8 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .card.pre{outline:2px solid var(--pre);outline-offset:1px}
 .card.dep{outline:2px dashed var(--dep);outline-offset:1px}
 .card.dim{opacity:.3}
+.card.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%,40%{box-shadow:0 0 0 6px var(--warnbd)}100%{box-shadow:0 0 0 0 transparent}}
 .card.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.25);transform:rotate(1.5deg);cursor:grabbing;margin:0}
 .ph{border:2px dashed var(--acc);border-radius:7px;background:transparent;flex:none}
 #pool .ph{width:200px}
@@ -235,6 +265,9 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 #panel .ro{margin-top:10px;font-size:15px}
 #panel .ro b{display:block;font-size:14px;color:var(--mute);font-weight:400}
 #panel .lock{font-size:14px;color:var(--mute);margin-top:8px}
+#panel .info{background:var(--prebg);border-radius:6px;padding:8px 10px;margin-top:10px;font-size:15px}
+#panel .info a{display:inline-block;margin-top:4px;font-weight:600}
+#panel .mv select{font-weight:600}
 .x{border:1px solid var(--line);background:var(--card);border-radius:6px;width:44px;height:44px;font-size:22px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .chip{display:inline-flex;border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
@@ -264,10 +297,25 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .pick button small{display:block;font-weight:400;font-size:14px;color:var(--mute);margin-top:4px}
 .pick button:hover{border-color:var(--acc)}
 </style>
+<style>
+#summary{display:none}
+@media print{
+body.sum>*:not(#summary){display:none!important}
+body.sum #summary{display:block;font-size:12pt;color:#000}
+#summary h1{font-size:20pt;margin:0}
+#summary p{margin:2pt 0}
+#summary h2{font-size:13pt;margin:12pt 0 4pt}
+#summary table{width:100%;border-collapse:collapse;margin-bottom:6pt;table-layout:fixed}
+#summary td,#summary th{border-bottom:1px solid #bbb;padding:3pt 4pt;text-align:left;vertical-align:top}
+#summary th{font-size:10pt;color:#333}
+#summary .t{break-inside:avoid}
+}
+</style>
+<section id="summary" aria-hidden="true"></section>
 <div id="modal" hidden role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 
 <style>
-@media print{.tools,.hint,#issList,#panel,#modal,.addT,.term header select,.term header button,#arrows,.src{display:none!important}
+@media print{.tools,.tip,#issList,#panel,#modal,.addT,.term header select,.term header button,#arrows,.src{display:none!important}
 .pool:has(.empty){display:none}
 .top{background:none;color:#000;padding-block:0 8px}.top p,.lab,.big small{color:#333}.bar,#issBtn{display:none}
 #s41{background:none;break-inside:avoid}
@@ -306,8 +354,7 @@ const ORD={Winter:0,Spring:1,Summer:2,Fall:3};
 const SEAS=['Fall','Winter','Spring','Summer'];
 const NEXT_END={Fall:'Spring',Spring:'Fall',Summer:'Fall',Winter:'Spring'};
 const NEXT_INS={Fall:'Spring',Winter:'Spring',Spring:'Summer',Summer:'Fall'};
-const GP={'A':4,'A-':3.7,'B+':3.3,'B':3,'B-':2.7,'C+':2.3,'C':2,'C-':1.7,'D+':1.3,'D':1,'F':0};
-const LS='mie-planner-v3',LSUI='mie-planner-ui';
+const LS='mie-planner-v3',LSUI='mie-planner-ui2';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=t=>{const m=String(t).match(/(\d{3})/);return m?+m[1]:0};
@@ -320,8 +367,8 @@ const locked=c=>c.req&&!c.choice;
 
 let IDX=[];               /* entries from curricula/index.json */
 const CUR={};             /* loaded curriculum files by "MAJOR YEAR" */
-let S=null,ui={all:false,remember:false};
-let sel=null,V=null,hist=[],drag=null,pend=null,q='',dirty=false;
+let S=null,ui={all:false,remember:true,tip:false};
+let sel=null,V=null,hist=[],fut=[],drag=null,pend=null,q='',dirty=false;
 try{ui=Object.assign(ui,JSON.parse(localStorage.getItem(LSUI)||'{}'))}catch(e){}
 
 /* ---------- curriculum data ---------- */
@@ -345,7 +392,7 @@ async function loadCur(major,year){
 function fromCurriculum(d){
   const courses={};
   d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
-    done:false,grade:'',bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[]});
+    done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||''});
   return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
     courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],p41:false,gpa:'',savedAt:0};
 }
@@ -374,13 +421,15 @@ function clean(s){
   Object.keys(s.courses).forEach(id=>{const c=s.courses[id];
     c.pre=(c.pre||[]).filter(p=>s.courses[p]&&p!==id);c.co=(c.co||[]).filter(p=>s.courses[p]&&p!==id);c.cr=+c.cr||0;
     c.code=String(c.code||'');c.title=String(c.title||'');c.note=String(c.note||'');c.done=!!c.done;c.pick=String(c.pick||'');
-    if(!GP.hasOwnProperty(c.grade))c.grade='';
+    delete c.grade;
     if(c.req===undefined)c.req=!/^c[0-9a-z]{6,}$/.test(id);
     if(c.bs===undefined)c.bs=c.req;
     if(!c.req){c.pre=[];c.co=[]}
     if(c.choice===undefined){const dc=def[id];c.choice=!!(dc&&dc.choice);
       if(c.choice&&dc&&c.code!==dc.code){c.pick=c.code;c.code=dc.code;c.title=dc.title}}
     if(!Array.isArray(c.options))c.options=def[id]&&Array.isArray(def[id].options)?[...def[id].options]:[];
+    if(typeof c.info!=='string')c.info=def[id]&&def[id].info||'';
+    if(typeof c.link!=='string')c.link=def[id]&&def[id].link||'';
     if(!seen.has(id))s.pool.push(id)});
   s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=3;
   return s;
@@ -389,8 +438,8 @@ function setSt(t){$('saveSt').textContent=t}
 function saveUi(){try{localStorage.setItem(LSUI,JSON.stringify(ui))}catch(e){}}
 function save(){
   dirty=true;
-  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S));setSt('Changes kept on this device')}catch(e){setSt('Unsaved changes')}}
-  else setSt('Unsaved changes: save a plan file to keep them');
+  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S));setSt('Saved on this computer')}catch(e){setSt('Not saved: use Save plan file')}}
+  else setSt('Not saved: use Save plan file');
 }
 function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function saveFile(){
@@ -403,8 +452,9 @@ function saveFile(){
 addEventListener('beforeunload',e=>{if(dirty&&!ui.remember){e.preventDefault();e.returnValue=''}});
 
 /* ---------- state changes ---------- */
-function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fn();S.savedAt=Date.now();render();save()}
-function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
+function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fut=[];fn();S.savedAt=Date.now();render();save()}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
 function where(id){if(S.pool.includes(id))return S.pool;for(const t of S.terms)if(t.list.includes(id))return t.list;return null}
 function moveTo(id,listId,idx){
   const from=where(id);if(from)from.splice(from.indexOf(id),1);
@@ -478,7 +528,6 @@ function placeCheck(id,ti){
 }
 
 /* ---------- 4+1 ---------- */
-function gpaOf(ids,pos){let p=0,c=0;ids.forEach(id=>{const x=S.courses[id];if(x&&pos[id]>=0&&x.done&&x.grade&&GP[x.grade]!==undefined&&x.cr>0){p+=GP[x.grade]*x.cr;c+=+x.cr}});return c?{g:p/c,cr:c}:null}
 function facts41(VV){
   const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=reg.length>6?reg[6]:-1;
   const bsTerm=i=>i>=0&&!S.terms[i].ms;
@@ -491,8 +540,7 @@ function facts41(VV){
   const bsLate=ids.filter(id=>{const c=S.courses[id];return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
   const unsched=ids.filter(id=>{const c=S.courses[id];return c.req&&pos[id]===-1});
   let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>S.courses[id].bs))lastBS=i});
-  const jrIds=ids.filter(id=>pos[id]>=0&&pos[id]<=jEnd);
-  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS,jrGpa:gpaOf(jrIds,pos),allGpa:gpaOf(ids,pos)};
+  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS};
 }
 function render41(){
   const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
@@ -512,7 +560,7 @@ function render41(){
     item(null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl))
   ].join('');
   const pct=Math.min(100,f.msCr/30*100);
-  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">Counts up to 4 transferred graduate courses plus everything in the MS-year terms. 30 credits is assumed from the program's course counts; confirm in the MIE Graduate Handbook.</p>`;
+  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">The MS requires 10 graduate courses (30 credits). This counts up to 4 transferred graduate courses plus everything in the MS-year terms. See the MIE Graduate Handbook for course requirements.</p>`;
 }
 
 /* ---------- rendering ---------- */
@@ -525,11 +573,10 @@ function card(id){
   if(c.off)tags.push(`<span class="t">${c.off==='F'?'Fall':'Spring'}</span>`);
   if(isGrad(shown(c)))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
   if(!c.req)tags.push('<span class="t">Added</span>');
-  if(c.done&&c.grade)tags.push(`<span class="gr">${esc(c.grade)}</span>`);
   const body=c.choice
     ?`<div class="cc">${esc(c.code)}</div><textarea class="pick" rows="1" data-pick="${esc(id)}" placeholder="Type your course" aria-label="Course chosen for ${esc(c.code)}" autocomplete="off" spellcheck="false">${esc(c.pick)}</textarea>`
     :`<div class="cc">${esc(c.code)}</div><div class="ct">${esc(c.title)}</div>`;
-  return `<div class="card${c.choice?' slot':''}${e?' err':w?' warn':''}${c.done?' done':''} ${rel.join(' ')}" data-id="${esc(id)}" tabindex="0" aria-label="${esc(shown(c)+', '+(c.choice?c.title:c.title)+', '+c.cr+' credits'+(c.done?', done':'')+(c.grade?', grade '+c.grade:'')+(is.length?', '+is.map(x=>x.m).join('; '):''))}">
+  return `<div title="${esc(c.info||'')}" class="card${c.choice?' slot':''}${e?' err':w?' warn':''}${c.done?' done':''} ${rel.join(' ')}" data-id="${esc(id)}" tabindex="0" aria-label="${esc(shown(c)+', '+(c.choice?c.title:c.title)+', '+c.cr+' credits'+(c.done?', done':'')+(is.length?', '+is.map(x=>x.m).join('; '):''))}">
 <label class="ck" title="Mark done"><input type="checkbox" data-done="${esc(id)}"${c.done?' checked':''} aria-label="Done: ${esc(shown(c))}"></label>
 ${body}
 <div class="cm"><span>${esc(c.cr)} cr</span>${tags.join('')}${e||w?'<span class="f" aria-hidden="true">!</span>':''}</div></div>`;
@@ -546,7 +593,7 @@ function renderBoard(){
   const SESS={Fall:'Winter',Spring:'Summer'};
   bin.insertAdjacentHTML('beforeend',S.terms.map((t,i)=>{const reg=t.season==='Fall'||t.season==='Spring';if(reg&&!t.ms)n++;
     const nx=S.terms[i+1],ss=SESS[t.season],canAdd=ss&&!(nx&&nx.season===ss);
-    const sub=t.ms?'<em>MS year</em>':reg?'Term '+n:t.season+' session';
+    const sub=t.ms?'<em>MS year</em>':reg?'Year '+Math.ceil(n/2)+' &middot; Term '+n:t.season+' session';
     return `<section class="term${t.ms?' ms':''}${reg?'':' sess'}" data-ti="${i}">
 <header><div class="tn">${esc(L[i])}<small>${sub} &middot; ${termCr(t)} cr</small></div>
 <select data-season="${i}" aria-label="Season for ${esc(L[i])}">${SEAS.map(x=>`<option${x===t.season?' selected':''}>${x}</option>`).join('')}</select>
@@ -564,8 +611,8 @@ function renderStats(){
   $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
   $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
   $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
-  const ga=gpaOf(ids,pos);$('gpaStat').hidden=!ga;
-  if(ga){$('sGpa').textContent=ga.g.toFixed(2);$('sGpaL').textContent=`GPA from ${ga.cr} graded cr`}
+  const slots=ids.filter(id=>S.courses[id].choice),picked=slots.filter(id=>S.courses[id].pick.trim());
+  $('elStat').hidden=!slots.length;$('sEl').innerHTML=`${picked.length} <small>/ ${slots.length}</small>`;
   const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
   $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
   $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
@@ -578,7 +625,8 @@ function renderStats(){
   b.classList.toggle('clean',!list.length);
   $('issUl').innerHTML=list.length?list.map(x=>`<li class="${x.t}"><button type="button" ${x.id?`data-go="${esc(x.id)}"`:''}><b>${x.id?esc(shown(S.courses[x.id])):esc(x.where)}</b>${esc(x.m)}${x.id?' ('+esc(x.where)+')':''}</button></li>`).join(''):'<li>No conflicts in the current plan.</li>';
   if(!list.length&&!$('issList').hidden){$('issList').hidden=true;b.setAttribute('aria-expanded','false')}
-  $('undoBtn').disabled=!hist.length;$('p41').checked=S.p41;
+  $('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!fut.length;$('p41').checked=S.p41;
+  $('tip').hidden=!S.major||!!ui.tip;
   $('allArrows').checked=!!ui.all;$('remember').checked=!!ui.remember;
   renderPickers();
 }
@@ -604,10 +652,10 @@ function renderPanel(){
   p.hidden=false;document.body.classList.add('open');
   const c=S.courses[sel],L=labels(),cur=where(sel)===S.pool?'pool':(S.terms.find(t=>t.list.includes(sel))||{}).id,is=V.iss[sel]||[];
   const lk=locked(c),offTxt={'':'Fall and spring',F:'Fall only',S:'Spring only'}[c.off];
-  const termSel=`<label>Term<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled (not counted)</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label>`;
+  const termSel=`<label class="mv">Move to<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled (not counted)</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label>`;
   let mid;
   if(lk){
-    mid=`<div class="ro"><b>Title</b>${esc(c.title)}</div><div class="f2"><div class="ro"><b>Credits</b>${esc(c.cr)}</div><div class="ro"><b>Offered</b>${offTxt}</div></div>${termSel}
+    mid=`<div class="ro"><b>Title</b>${esc(c.title)}</div><div class="f2"><div class="ro"><b>Credits</b>${esc(c.cr)}</div><div class="ro"><b>Offered</b>${offTxt}</div></div>
 <h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>
 <h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>
 <p class="lock">Required course. Its details come from the ${esc(S.cur.name)} ${esc(S.cur.label)} curriculum and cannot be changed or deleted.</p>`;
@@ -617,13 +665,14 @@ function renderPanel(){
       :`<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div><label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>`;
     mid=`${nameRow}
 ${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}${c.req?' disabled':''}> Counts toward the BS degree</label></div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
-<div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label>${termSel}</div>
+<div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label></div>
 ${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>`:''}
 ${c.co.length?`<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>`:''}`;
   }
   p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(shown(c))}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
 <label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>
-${c.done?`<label>Grade (optional, used for the GPA estimate)<select id="d-grade"><option value="">No grade / pass</option>${Object.keys(GP).map(g=>`<option${c.grade===g?' selected':''}>${g}</option>`).join('')}</select></label>`:''}
+${termSel}
+${c.info||c.link?`<div class="info">${esc(c.info)}${c.link&&/^https:\/\//.test(c.link)?`${c.info?'<br>':''}<a href="${esc(c.link)}" target="_blank" rel="noopener">${/gened/.test(c.link)?'Gen-ed requirements':'Approved course list'}</a>`:''}</div>`:''}
 ${is.length?`<ul class="pis">${is.map(x=>`<li class="${x.t}">${esc(x.m)}</li>`).join('')}</ul>`:''}
 ${mid}
 ${lk||deps(sel).length?`<h3>Required for</h3><div class="chips">${chips(deps(sel),'dep')}</div>`:''}
@@ -700,6 +749,7 @@ function endDrag(ok){
   if(!listId){render();return}
   const from=where(d.id),fromId=from===S.pool?'pool':(S.terms.find(t=>t.list===from)||{}).id,oldIdx=from?from.indexOf(d.id):-1;
   if(fromId===listId&&i===oldIdx){render();return}
+  if(!ui.tip){ui.tip=true;saveUi()}
   commit(()=>moveTo(d.id,listId,i));
 }
 document.addEventListener('pointerdown',e=>{
@@ -738,48 +788,77 @@ function confirmSwitch(major,year){
 }
 async function startPlan(major,year){
   let d;try{d=await loadCur(major,+year)}catch(err){modal(`<h2>Could not load that curriculum</h2><p>${esc(err.message)}. Check your connection and try again.</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
-  closeModal();sel=null;commit(()=>{S=fromCurriculum(d)});dirty=false;showDataCheck(d);setSt('New '+d.name+' plan, not saved');
+  closeModal();sel=null;commit(()=>{S=fromCurriculum(d)});dirty=false;showDataCheck(d);setSt(ui.remember?'New '+d.name+' plan, saved on this computer':'New '+d.name+' plan, not saved');
 }
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button');if(!t)return;
+  const t=e.target.closest('button');
+  if(!e.target.closest('.more'))closeMenu();
+  if(!t)return;
   const a=t.dataset.act;
-  if(t.dataset.go!==undefined){select(t.dataset.go);return}
+  if(t.closest('#moreMenu')&&a)closeMenu();
+  if(t.id==='moreBtn'){toggleMenu();return}
+  if(t.dataset.go!==undefined){select(t.dataset.go);flash(t.dataset.go);return}
   if(t.dataset.sess!==undefined){const i=+t.dataset.sess,ss=S.terms[i].season==='Fall'?'Winter':'Summer';commit(()=>S.terms.splice(i+1,0,{id:tid(),season:ss,list:[],ms:!!S.terms[i].ms}));return}
   if(t.dataset.rmt!==undefined){const i=+t.dataset.rmt;commit(()=>{const [r]=S.terms.splice(i,1);S.pool.push(...r.list)});return}
   if(a==='undo')undo();
+  else if(a==='redo')redo();
+  else if(a==='tipclose'){ui.tip=true;saveUi();$('tip').hidden=true}
   else if(a==='close')select(null);
   else if(a==='addterm'){let k=S.terms.length-1;while(k>=0&&!/Fall|Spring/.test(S.terms[k].season))k--;const l=S.terms[S.terms.length-1],b=k>=0?S.terms[k]:null;commit(()=>S.terms.push({id:tid(),season:b?NEXT_END[b.season]:'Fall',list:[],ms:!!(l&&l.ms)}))}
-  else if(a==='add'){if(!S.major)return;const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',grade:'',bs:false,req:false,choice:false,pick:'',options:[]};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
+  else if(a==='add'){if(!S.major)return;const id='c'+Date.now().toString(36);commit(()=>{S.courses[id]={code:'NEW 000',title:'New course',cr:3,off:'',pre:[],co:[],done:false,note:'',bs:false,req:false,choice:false,pick:'',options:[],info:'',link:''};S.pool.push(id)});select(id);const f=$('d-code');if(f){f.focus();f.select()}}
   else if(a==='del'){
     const id=sel,c=S.courses[id];if(!c||c.req)return;
     if(t.dataset.arm){sel=null;commit(()=>{const l=where(id);if(l)l.splice(l.indexOf(id),1);delete S.courses[id];Object.values(S.courses).forEach(x=>{x.pre=x.pre.filter(y=>y!==id);x.co=x.co.filter(y=>y!==id)})})}
     else{t.dataset.arm='1';t.textContent='Click again to delete (Undo restores it)'}
   }
-  else if(a==='reset'){if(!IDX.length)return;modal(`<h2>Start over?</h2><p>This clears the current plan, including check marks, grades, chosen electives, and added courses. Undo can bring it back during this visit, and any plan file you saved is unaffected.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" class="pri" data-act="showpick">Choose a major</button></div>`)}
+  else if(a==='reset'){if(!IDX.length)return;modal(`<h2>Start over?</h2><p>This clears the current plan, including check marks, chosen electives, and added courses. Undo can bring it back during this visit, and any plan file you saved is unaffected.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" class="pri" data-act="showpick">Choose a major</button></div>`)}
   else if(a==='showpick')modal(pickHTML());
   else if(a==='pick')startPlan(t.dataset.major,+t.dataset.year);
   else if(a==='savefile')saveFile();
   else if(a==='openfile'){$('modal').hidden=true;$('fileIn').click()}
-  else if(a==='print'){sel=null;renderPanel();ui.all=false;drawArrows();window.print()}
+  else if(a==='print'){sel=null;renderPanel();drawArrows();window.print()}
+  else if(a==='printsum'){if(!S.major)return;buildSummary();document.body.classList.add('sum');window.print()}
+  else if(a==='clear')modal(`<h2>Clear this plan from this computer?</h2><p>The plan is removed from this browser and you start over. Save a plan file first if you want to keep it.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" data-act="savefile">Save plan file</button><button type="button" class="pri" data-act="doclear">Clear plan</button></div>`);
+  else if(a==='doclear'){try{localStorage.removeItem(LS)}catch(_){}S=emptyPlan();hist=[];fut=[];sel=null;dirty=false;$('dataErr').hidden=true;render();setSt('Plan cleared from this computer');if(IDX.length)modal(pickHTML());else closeModal()}
   else if(a==='mclose')closeModal();
 });
-$('fileIn').addEventListener('change',async e=>{
-  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+async function openFile(f){
   let s=null;try{s=JSON.parse(await f.text())}catch(_){}
   if(!valid(s)){modal(`<h2>That file could not be opened</h2><p>Choose a plan file saved from this page (a .json file).</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
   delete s.app;
   const maj=s.major||s.prog||'IE',yr=+(s.year||s.start)||0;
   if(!s.cur&&IDX.some(x=>x.major===maj&&x.year===yr)){try{await loadCur(maj,yr)}catch(_){}}
   $('modal').hidden=true;sel=null;commit(()=>{S=clean(s)});dirty=false;$('dataErr').hidden=true;setSt('Opened '+f.name);
-});
+}
+$('fileIn').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)openFile(f)});
+const hasFiles=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
+addEventListener('dragover',e=>{if(hasFiles(e)){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const f=[...e.dataTransfer.files].find(x=>/\.json$/i.test(x.name)||x.type==='application/json')||e.dataTransfer.files[0];if(f)openFile(f)});
+addEventListener('afterprint',()=>document.body.classList.remove('sum'));
+function flash(id){requestAnimationFrame(()=>{const el=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);if(!el)return;el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1300)})}
+function toggleMenu(){const m=$('moreMenu');if(m.hidden){m.hidden=false;$('moreBtn').setAttribute('aria-expanded','true');$('q').focus()}else closeMenu()}
+function closeMenu(){const m=$('moreMenu');if(m.hidden)return;m.hidden=true;$('moreBtn').setAttribute('aria-expanded','false');if(q){q='';$('q').value='';renderBoard()}}
+function buildSummary(){
+  const L=labels(),pos=V.pos,row=id=>{const c=S.courses[id];return `<tr><td>${c.done?'&#10003;':''}</td><td>${esc(shown(c))}</td><td>${esc(c.choice?(c.pick?c.title:c.title+' (not chosen yet)'):c.title)}</td><td>${esc(c.cr)}</td></tr>`};
+  const head='<colgroup><col style="width:9%"><col style="width:24%"><col><col style="width:7%"></colgroup><tr><th>Done</th><th>Course</th><th>Title or requirement</th><th>Cr</th></tr>';
+  const terms=S.terms.map((t,i)=>t.list.length?`<div class="t"><h2>${esc(L[i])}${t.ms?' (MS year)':''}, ${termCr(t)} credits</h2><table>${head}${t.list.map(row).join('')}</table></div>`:'').join('');
+  const un=S.pool.length?`<div class="t"><h2>Unscheduled (not counted)</h2><table>${head}${S.pool.map(row).join('')}</table></div>`:'';
+  const list=[];S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push(`${esc(shown(S.courses[id]))} (${esc(L[i])}): ${esc(x.m)}`)));V.tIss[i].forEach(x=>list.push(`${esc(L[i])}: ${esc(x.m)}`))});V.gIss.forEach(x=>list.push(esc(x.m)));
+  const dn=Object.keys(S.courses).filter(id=>{const c=S.courses[id];return c.done&&c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms}).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
+  const f41=S.p41?facts41(V):null;
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+<h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
+${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
+${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit. Confirm with your advisor and SPIRE.</p>`;
+}
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
 $('p41').addEventListener('change',e=>{if(!S.major){e.target.checked=false;return}const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
 $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
-  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}setSt('Kept on this device')}
-  else{try{localStorage.removeItem(LS)}catch(_){}setSt(dirty?'Unsaved changes: save a plan file to keep them':'Not kept on this device')}});
+  if(ui.remember){try{localStorage.setItem(LS,JSON.stringify(S))}catch(_){}setSt('Saved on this computer')}
+  else{try{localStorage.removeItem(LS)}catch(_){}setSt(dirty?'Not saved: use Save plan file':'Not kept on this computer')}});
 $('issBtn').addEventListener('click',()=>{const l=$('issList');l.hidden=!l.hidden;$('issBtn').setAttribute('aria-expanded',String(!l.hidden))});
 $('allArrows').addEventListener('change',e=>{ui.all=e.target.checked;saveUi();drawArrows()});
 $('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderBoard()});
@@ -796,7 +875,6 @@ document.addEventListener('change',e=>{
   if(!sel||!t.closest('#panel'))return;
   const c=S.courses[sel];
   if(t.id==='d-done')commit(()=>c.done=t.checked);
-  else if(t.id==='d-grade')commit(()=>c.grade=t.value);
   else if(t.id==='d-term')commit(()=>moveTo(sel,t.value,null));
   else if(locked(c))return;
   else if(t.id==='d-bs')commit(()=>c.bs=t.checked);
@@ -807,12 +885,12 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset.pick!==undefined){const c=S.courses[t.dataset.pick];if(!c||!c.choice)return;
-    if(editSnap){hist.push(editSnap);editSnap=null}
+    if(editSnap){hist.push(editSnap);fut=[];editSnap=null}
     c.pick=t.value.replace(/\n/g,' ');fitPicks(t.parentNode);S.savedAt=Date.now();if(sel===t.dataset.pick){const pt=$('pTitle');if(pt)pt.textContent=shown(c);const dp=$('d-pick');if(dp&&dp!==t)dp.value=t.value}
     save();return}
   if(!sel||!TEXT_FIELDS.includes(t.id))return;
   const c=S.courses[sel];if(t.id!=='d-note'&&locked(c))return;
-  if(editSnap){hist.push(editSnap);editSnap=null}
+  if(editSnap){hist.push(editSnap);fut=[];editSnap=null}
   if(t.id==='d-code'){if(c.req)return;c.code=t.value;$('pTitle').textContent=shown(c)}
   else if(t.id==='d-pick'){if(!c.choice)return;c.pick=t.value;$('pTitle').textContent=shown(c);const ci=document.querySelector(`.card [data-pick="${CSS.escape(sel)}"]`);if(ci){ci.value=t.value;fitPicks(ci.parentNode)}}
   else if(t.id==='d-title'){if(c.req)return;c.title=t.value}
@@ -823,9 +901,10 @@ document.addEventListener('input',e=>{
   save();
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(drag){endDrag(false);return}if(!$('modal').hidden&&S.major){closeModal();return}if(sel)select(null);return}
+  if(e.key==='Escape'){if(drag){endDrag(false);return}if(!$('moreMenu').hidden){closeMenu();$('moreBtn').focus();return}if(!$('modal').hidden&&S.major){closeModal();return}if(sel)select(null);return}
   const inField=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.pick!==undefined){e.preventDefault();e.target.blur();return}
+  if((e.ctrlKey||e.metaKey)&&!inField&&((e.key.toLowerCase()==='z'&&e.shiftKey)||e.key.toLowerCase()==='y')){e.preventDefault();redo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.shiftKey&&!inField){e.preventDefault();undo();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('card')){e.preventDefault();const id=e.target.dataset.id;select(sel===id?null:id)}
 });
@@ -840,7 +919,7 @@ S=emptyPlan();render();
   if(ui.remember){try{const j=localStorage.getItem(LS);if(j){const s=JSON.parse(j);if(valid(s))saved=s}}catch(e){}}
   try{await loadIndex()}catch(err){
     $('flowRev').textContent='';
-    if(saved){S=clean(saved);render();setSt('Loaded from this device (curriculum list unavailable)');return}
+    if(saved){S=clean(saved);render();setSt('Saved on this computer (curriculum list unavailable)');return}
     modal(`<h2>Could not load the curriculum list</h2><p>The planner needs its curriculum files. Check your connection and reload. You can still open a saved plan file.</p><div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`);
     return;
   }
@@ -848,7 +927,7 @@ S=emptyPlan();render();
   if(saved){
     const maj=saved.major||saved.prog,yr=+(saved.year||saved.start)||0;
     if(maj&&IDX.some(x=>x.major===maj&&x.year===yr)){try{await loadCur(maj,yr)}catch(_){}}
-    if(!S.major){S=clean(saved);render();setSt('Loaded from this device')}return;
+    if(!S.major){S=clean(saved);render();setSt('Saved on this computer')}return;
   }
   render();if(!S.major)modal(pickHTML());
 })();
