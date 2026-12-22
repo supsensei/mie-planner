@@ -61,7 +61,6 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
   </div>
   <div class="stats">
     <div><div class="big" id="sDone">0 <small>/ 125 cr</small></div><div class="lab">credits completed</div><div class="bar"><i id="sBar"></i></div></div>
-    <div id="elStat" hidden><div class="big" id="sEl">0 <small>/ 0</small></div><div class="lab">electives chosen</div></div>
     <div><div class="big" id="sEnd">Spring</div><div class="lab" id="sEndL">BS finishes</div></div>
     <button id="issBtn" type="button" aria-expanded="false" aria-controls="issList">0 issues</button>
   </div>
@@ -623,8 +622,6 @@ function renderStats(){
   $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
   $('sDone').innerHTML=`${dn} <small>/ ${tot} cr</small>`;
   $('sBar').style.width=(tot?Math.min(100,dn/tot*100):0)+'%';
-  const slots=ids.filter(id=>S.courses[id].choice),picked=slots.filter(id=>S.courses[id].pick.trim());
-  $('elStat').hidden=!slots.length;$('sEl').innerHTML=`${picked.length} <small>/ ${slots.length}</small>`;
   const L=labels();let lastBS=-1,lastMS=-1;S.terms.forEach((t,i)=>{if(t.list.length){if(t.ms)lastMS=i;else lastBS=i}});
   $('sEnd').textContent=lastBS>=0?L[lastBS]:'None';
   $('sEndL').textContent=S.p41&&lastMS>=0?'BS finishes; MS '+L[lastMS]:'BS finishes';
