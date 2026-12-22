@@ -94,6 +94,7 @@ select,input:not([type=checkbox]):not([type=radio]),textarea:not(.pick){border-c
 .tip button{min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
 #newer{color:var(--pre);font-weight:600}
 .tools [hidden]{display:none!important}
+.entryL{display:inline-flex;align-items:center;gap:6px}
 #dataErr{padding-block:10px;border-bottom:1px solid var(--line);background:var(--errbg);font-size:15px}
 #dataErr ul{margin:4px 0 0;padding-left:20px}
 .tools .sp{flex:1}
@@ -107,6 +108,7 @@ select,input:not([type=checkbox]):not([type=radio]),textarea:not(.pick){border-c
 </style>
 <div class="band tools">
   <select id="major" aria-label="Major"></select>
+  <label class="lbl entryL" id="entryL" hidden>First semester <select id="entry"></select></label>
   <select id="cyear" aria-label="Curriculum year"></select>
   <span id="newer" class="lbl" hidden></span>
   <label class="tg p41"><input type="checkbox" id="p41"> Plan a 4+1 BS/MS</label>
@@ -314,6 +316,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .mbox{background:var(--bg);border-radius:10px;padding:22px;width:min(580px,100%);max-height:90vh;overflow:auto}
 .mbox h2{margin:0 0 8px;font-size:24px;line-height:1.15}
 .mbox p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.mEntry{display:flex;flex-direction:column;gap:4px;font-weight:600;margin:4px 0 12px}.mEntry select{min-height:44px;max-width:220px;padding:6px 10px;border:1px solid var(--ctl);border-radius:6px;background:var(--card)}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
 .mrow button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
 .mrow .pri{background:#840028;border-color:#840028;color:#fff;font-weight:600}
@@ -417,7 +420,7 @@ function fromCurriculum(d){
   const courses={};
   d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
     done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||'',diversity:!!c.diversity,div:'',techElective:!!c.techElective});
-  return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
+  return {v:3,major:d.major,year:d.year,entry:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
     courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],xfer:[],p41:false,gpa:'',savedAt:0};
 }
 function showDataCheck(d){
@@ -434,6 +437,7 @@ function clean(s){
   if(!s.major)s.major=s.prog||'IE';
   if(!s.year)s.year=+s.start||2026;
   delete s.prog;delete s.start;
+  if(!Number.isInteger(s.entry)||s.entry<1990||s.entry>2100)s.entry=+s.year;
   const d=CUR[s.major+' '+s.year];
   if(!s.cur||typeof s.cur!=='object')s.cur=d?{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]}:{name:s.major,label:String(s.year),rev:'',total:125,excl:[]};
   if(!Array.isArray(s.cur.excl))s.cur.excl=[];
@@ -493,7 +497,7 @@ function moveTo(id,listId,idx){
   if(from!==to&&(from===S.xfer||to===S.xfer))S.courses[id].done=to===S.xfer;
   if(idx==null||idx>to.length)idx=to.length;to.splice(idx,0,id);
 }
-function labels(){let y=+S.year||new Date().getFullYear(),prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
+function labels(){let y=+S.entry||+S.year||new Date().getFullYear(),prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
 function yearOf(lbl){return +String(lbl).split(' ').pop()}
 function deps(id){return Object.keys(S.courses).filter(k=>S.courses[k].pre.includes(id)||S.courses[k].co.includes(id))}
 function crOf(ids){return ids.reduce((a,id)=>a+(+S.courses[id].cr||0),0)}
@@ -695,6 +699,7 @@ function renderStats(){
   $('allArrows').checked=!!ui.all;$('remember').checked=!!ui.remember;
   renderPickers();
 }
+function entryOpts(cur){const top=Math.max(new Date().getFullYear()+1,...IDX.map(e=>e.year));const ys=[];for(let y=top;y>=top-7;y--)ys.push(y);if(cur&&!ys.includes(cur))ys.push(cur);return ys.map(y=>`<option value="${y}"${y===cur?' selected':''}>Fall ${y}</option>`).join('')}
 function renderPickers(){
   const ms=majors();if(S.major&&!ms.some(m=>m.major===S.major))ms.push({major:S.major,name:S.cur.name});
   $('major').innerHTML=(S.major?'':'<option value="">Choose a major</option>')+ms.map(m=>`<option value="${esc(m.major)}"${m.major===S.major?' selected':''}>${esc(m.name)}</option>`).join('');
@@ -703,6 +708,7 @@ function renderPickers(){
   ys.sort((a,b)=>b.year-a.year);
   $('cyear').innerHTML=ys.map((y,i)=>`<option value="${y.year}"${y.year===S.year?' selected':''}>${esc(y.label)} curriculum${i===0&&IDX.length?' (latest)':''}</option>`).join('');
   $('cyear').hidden=!S.major;
+  $('entry').innerHTML=entryOpts(S.entry||S.year);$('entryL').hidden=!S.major;
   const lt=latest(S.major),nw=$('newer');
   if(lt&&lt.year>S.year){nw.hidden=false;nw.textContent='A newer '+lt.label+' curriculum is available'}else nw.hidden=true;
 }
@@ -846,12 +852,13 @@ document.addEventListener('contextmenu',e=>{if(drag||(e.target.closest('.card')&
 /* ---------- modal ---------- */
 function setInert(on){document.querySelectorAll('body > *:not(#modal):not(script):not(style)').forEach(e=>{e.inert=on})}
 new MutationObserver(()=>setInert(!$('modal').hidden)).observe($('modal'),{attributes:true,attributeFilter:['hidden']});
-function modal(html){$('mbox').innerHTML=html;const h=$('mbox').querySelector('h2');if(h){h.id='mTitle';$('modal').setAttribute('aria-labelledby','mTitle')}$('modal').hidden=false;const f=$('mbox').querySelector('button');if(f)f.focus()}
+function modal(html){$('mbox').innerHTML=html;const h=$('mbox').querySelector('h2');if(h){h.id='mTitle';$('modal').setAttribute('aria-labelledby','mTitle')}$('modal').hidden=false;const f=$('mbox').querySelector('select,button');if(f)f.focus()}
 function closeModal(){$('modal').hidden=true;renderPickers()}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&S.major)closeModal()});
 function pickHTML(){
   const ms=majors();
-  return `<h2>Start your plan</h2><p>Pick your major to load the department's sample sequence for the latest curriculum year. Older curriculum years are in the menu at the top. Your plan is kept in this browser as you work; Save plan file makes a copy you can open on any computer.</p>
+  const dy=Math.max(...IDX.map(e=>e.year),0)||new Date().getFullYear();
+  return `<h2>Start your plan</h2><label class="mEntry">Your first semester at UMass <select id="mEntry">${entryOpts(S.entry||dy)}</select></label><p>Then pick your major. This loads the department's sample sequence for the latest curriculum year. If you started earlier, choose your curriculum year from the menu at the top; SPIRE's Academic Requirements report shows which one applies to you. Your plan is kept in this browser as you work; Save plan file makes a copy you can open on any computer.</p>
 <div class="pick">${ms.map(m=>{const l=latest(m.major);return `<button type="button" data-act="pick" data-major="${esc(m.major)}" data-year="${l.year}">${esc(m.name)}<small>${esc(l.label)} curriculum</small></button>`}).join('')}</div>
 <div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`}
 function confirmSwitch(major,year){
@@ -861,7 +868,8 @@ function confirmSwitch(major,year){
 }
 async function startPlan(major,year){
   let d;try{d=await loadCur(major,+year)}catch(err){modal(`<h2>Could not load that curriculum</h2><p>${esc(err.message)}. Check your connection and try again.</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
-  closeModal();sel=null;commit(()=>{S=fromCurriculum(d)});dirty=false;showDataCheck(d);setSt(ui.remember?'New '+d.name+' plan, saved on this computer':'New '+d.name+' plan, not saved');
+  const me=$('mEntry'),ent=me?+me.value:(S.major&&S.entry?S.entry:+year);
+  closeModal();sel=null;commit(()=>{S=fromCurriculum(d);S.entry=ent});dirty=false;showDataCheck(d);setSt(ui.remember?'New '+d.name+' plan, saved on this computer':'New '+d.name+' plan, not saved');
 }
 
 /* ---------- events ---------- */
@@ -924,12 +932,13 @@ function buildSummary(){
   const pl=Object.keys(S.courses).filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const dn=Object.keys(S.courses).filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
-  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>Started Fall ${esc(S.entry||S.year)}. ${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
 ${xf}${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
 }
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
+$('entry').addEventListener('change',e=>{const y=+e.target.value;if(!y||y===S.entry)return;commit(()=>S.entry=y);say('Plan now starts in Fall '+y+'.')});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
 $('p41').addEventListener('change',e=>{if(!S.major){e.target.checked=false;return}const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
 $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
@@ -986,7 +995,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- start ---------- */
-function emptyPlan(){return {v:3,major:'',year:new Date().getFullYear(),cur:{name:'',label:'',rev:'',total:0,excl:[]},courses:{},terms:[],pool:[],xfer:[],p41:false,gpa:'',savedAt:0}}
+function emptyPlan(){return {v:3,major:'',year:new Date().getFullYear(),entry:0,cur:{name:'',label:'',rev:'',total:0,excl:[]},courses:{},terms:[],pool:[],xfer:[],p41:false,gpa:'',savedAt:0}}
 {const [y,m,d]=APP_REV.split('-').map(Number);const txt='App last revised '+new Date(y,m-1,d).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
  $('revTop').textContent=txt;$('revFoot').textContent=txt;}
 S=emptyPlan();render();
