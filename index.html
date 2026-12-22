@@ -395,7 +395,7 @@ async function loadCur(major,year){
 function fromCurriculum(d){
   const courses={};
   d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
-    done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||''});
+    done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||'',diversity:!!c.diversity,div:''});
   return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
     courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],p41:false,gpa:'',savedAt:0};
 }
@@ -433,6 +433,8 @@ function clean(s){
     if(!Array.isArray(c.options))c.options=def[id]&&Array.isArray(def[id].options)?[...def[id].options]:[];
     if(typeof c.info!=='string')c.info=def[id]&&def[id].info||'';
     if(typeof c.link!=='string')c.link=def[id]&&def[id].link||'';
+    if(typeof c.diversity!=='boolean')c.diversity=!!(def[id]&&def[id].diversity);
+    if(!['','DU','DG'].includes(c.div))c.div='';
     if(!seen.has(id))s.pool.push(id)});
   s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=3;
   return s;
@@ -502,6 +504,12 @@ function check(){
     if(cr>19)tIss[i].push({t:'w',m:cr+' credits is above the usual 19 limit'});
     else if(cr>0&&cr<12&&open&&(t.season==='Fall'||t.season==='Spring'))tIss[i].push({t:'w',m:'Below full time (12 credits)'});
   });
+  const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity);
+  if(dv.length&&dv.every(id=>S.courses[id].pick.trim()||S.courses[id].done)){
+    const on=k=>dv.some(id=>S.courses[id].div===k&&pos[id]>=0);
+    if(!on('DU'))gIss.push({t:'w',m:'Gen ed diversity: none of your scheduled Social World courses is marked DU (U.S. diversity). You need one.'});
+    if(!on('DG'))gIss.push({t:'w',m:'Gen ed diversity: none of your scheduled Social World courses is marked DG (global diversity). You need one.'});
+  }
   const unsched=S.pool.filter(id=>S.courses[id].req);
   if(unsched.length)gIss.push({t:'w',m:unsched.length+' required course'+(unsched.length>1?'s are':' is')+' unscheduled: '+unsched.map(id=>shown(S.courses[id])).join(', ')});
   const V0={pos,iss,bad,tIss,gIss};
@@ -574,6 +582,7 @@ function card(id){
   if(q&&!(c.code+' '+c.title+' '+c.pick).toLowerCase().includes(q))rel.push('dim');
   const tags=[];
   if(c.off)tags.push(`<span class="t">${c.off==='F'?'Fall':'Spring'}</span>`);
+  if(c.div)tags.push(`<span class="t g">${c.div}</span>`);
   if(isGrad(shown(c)))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
   if(!c.req)tags.push('<span class="t">Added</span>');
   const body=c.choice
@@ -667,6 +676,8 @@ function renderPanel(){
       ?`<div class="ro"><b>Requirement</b>${esc(c.title)}</div><div class="f2"><label>Course you chose<input id="d-pick" value="${esc(c.pick)}" placeholder="e.g. MIE 597" autocomplete="off"${c.options.length?` list="dlp-${esc(sel)}"`:''}></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div>${c.options.length?`<datalist id="dlp-${esc(sel)}">${c.options.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`
       :`<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div><label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>`;
     mid=`${nameRow}
+${c.diversity?(()=>{const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity&&V.pos[id]>=0),hu=dv.some(id=>S.courses[id].div==='DU'),hg=dv.some(id=>S.courses[id].div==='DG');
+  return `<label>Diversity designation (check SPIRE for the course you chose)<select id="d-div"><option value=""${!c.div?' selected':''}>Neither DU nor DG</option><option value="DU"${c.div==='DU'?' selected':''}>DU: U.S. diversity</option><option value="DG"${c.div==='DG'?' selected':''}>DG: global diversity</option></select></label><p class="lock">Across your Social World courses: DU ${hu?'\u2713 done':'still needed'}, DG ${hg?'\u2713 done':'still needed'}.</p>`})():''}
 ${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}${c.req?' disabled':''}> Counts toward the BS degree</label></div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
 <div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label></div>
 ${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>`:''}
@@ -844,7 +855,7 @@ function flash(id){requestAnimationFrame(()=>{const el=document.querySelector(`.
 function toggleMenu(){const m=$('moreMenu');if(m.hidden){m.hidden=false;$('moreBtn').setAttribute('aria-expanded','true');if(matchMedia('(pointer:fine)').matches)$('q').focus()}else closeMenu()}
 function closeMenu(){const m=$('moreMenu');if(m.hidden)return;m.hidden=true;$('moreBtn').setAttribute('aria-expanded','false');if(q){q='';$('q').value='';renderBoard()}}
 function buildSummary(){
-  const L=labels(),pos=V.pos,row=id=>{const c=S.courses[id];return `<tr><td>${c.done?'&#10003;':''}</td><td>${esc(shown(c))}</td><td>${esc(c.choice?(c.pick?c.title:c.title+' (not chosen yet)'):c.title)}</td><td>${esc(c.cr)}</td></tr>`};
+  const L=labels(),pos=V.pos,row=id=>{const c=S.courses[id];return `<tr><td>${c.done?'&#10003;':''}</td><td>${esc(shown(c))}${c.div?' ('+c.div+')':''}</td><td>${esc(c.choice?(c.pick?c.title:c.title+' (not chosen yet)'):c.title)}</td><td>${esc(c.cr)}</td></tr>`};
   const head='<colgroup><col style="width:9%"><col style="width:24%"><col><col style="width:7%"></colgroup><tr><th>Done</th><th>Course</th><th>Title or requirement</th><th>Cr</th></tr>';
   const terms=S.terms.map((t,i)=>t.list.length?`<div class="t"><h2>${esc(L[i])}${t.ms?' (MS year)':''}, ${termCr(t)} credits</h2><table>${head}${t.list.map(row).join('')}</table></div>`:'').join('');
   const un=S.pool.length?`<div class="t"><h2>Unscheduled (not counted)</h2><table>${head}${S.pool.map(row).join('')}</table></div>`:'';
@@ -881,6 +892,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='d-term')commit(()=>moveTo(sel,t.value,null));
   else if(locked(c))return;
   else if(t.id==='d-bs')commit(()=>c.bs=t.checked);
+  else if(t.id==='d-div')commit(()=>c.div=t.value);
   else if(t.id==='d-off')commit(()=>c.off=t.value);
   else if(t.id==='d-code'||t.id==='d-pick'){editSnap=null;render()}
   else if(TEXT_FIELDS.includes(t.id))editSnap=null;

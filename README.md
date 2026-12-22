@@ -29,6 +29,7 @@ File fields:
 - `major`, `name`, `year`, `label` (for example "2026-27"), `flowchartRevised` (YYYY-MM-DD), `totalCredits`.
 - `courses`: one line per course with `id` (lower-case, unique in the file), `code`, `title`, `credits`, `offered` (`"F"` fall only, `"S"` spring only, `""` both), `prereqs` (ids that must be in an earlier term), `coreqs` (ids that may be in the same term), and optionally `note`.
   - Elective and gen-ed slots get `"choice": true`. Students type the course they chose into these slots. Optional `options` gives suggestions.
+  - Optional `"diversity": true` on Social World gen-ed slots: students can mark the course they chose as DU (U.S. diversity) or DG (global diversity), and the planner warns if the plan lacks one of each.
   - Optional `info`: one or two sentences students see when they tap the course (use it to explain codes such as "SW DG/DU"). Optional `link`: an https address for the department's approved list or the gen-ed page, shown as a link in the same place.
 - `sequence`: the department's sample sequence, one list of ids per semester, starting with a fall semester.
 - `exclusive` (optional): pairs that should not share a term, as `[id, id, message]`.
