@@ -28,6 +28,8 @@
       if (!['', 'F', 'S', undefined].includes(c.offered)) err(where + ': "offered" must be "", "F" or "S"');
       for (const k of ['prereqs', 'coreqs']) if (c[k] !== undefined && !Array.isArray(c[k])) err(where + ': "' + k + '" must be a list');
       if (c.choice !== undefined && typeof c.choice !== 'boolean') err(where + ': "choice" must be true or false');
+      if (c.techElective !== undefined && typeof c.techElective !== 'boolean') err(where + ': "techElective" must be true or false');
+      if (c.techElective && !c.choice) err(where + ': "techElective" only applies to choice slots');
       if (c.diversity !== undefined && typeof c.diversity !== 'boolean') err(where + ': "diversity" must be true or false');
       if (c.diversity && !c.choice) err(where + ': "diversity" only applies to choice slots');
       if (c.info !== undefined && (typeof c.info !== 'string' || !c.info.trim())) err(where + ': "info" must be text');

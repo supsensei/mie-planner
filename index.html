@@ -156,10 +156,10 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
       <div id="ms41"></div>
       <ul class="facts">
         <li>Admission is conditional on finishing the BS; fast-track also requires a BS cumulative GPA of 3.5 or higher.</li>
-        <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them can also count toward the BS. 600-level courses need instructor permission.</li>
+        <li>Up to four 500 or 600 level courses taken in your first four years (usually senior year) can transfer to the MS. Two of them, taken as technical electives, can also count toward the BS. 600-level courses need instructor permission.</li>
         <li>MS options: Mechanical Engineering, Industrial Engineering and Operations Research, Manufacturing Engineering, or Engineering Management.</li>
       </ul>
-      <p class="src">Sources: <a href="https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs">MIE accelerated master's FAQ</a> and the <a href="https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html">Graduate Bulletin</a>. Rules can change; check with the MIE academic advisor.</p>
+      <p class="src">Sources: <a href="https://www.umass.edu/engineering/academics/41-accelerated-ms-mechanical-engineering/mie-accelerated-masters-overview-and-faqs">MIE accelerated master's FAQ</a> , the <a href="https://catalog.umass.edu/gradbulletin/2024-2025/Page23885.html">Graduate Bulletin</a>, and the <a href="https://www.umass.edu/engineering/book/mie-graduate-program-handbook/masters-programs">MIE Graduate Handbook</a>. Rules can change; check with the MIE academic advisor.</p>
     </div>
   </div>
 </section>
@@ -394,7 +394,7 @@ async function loadCur(major,year){
 function fromCurriculum(d){
   const courses={};
   d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
-    done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||'',diversity:!!c.diversity,div:''});
+    done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||'',diversity:!!c.diversity,div:'',techElective:!!c.techElective});
   return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
     courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],p41:false,gpa:'',savedAt:0};
 }
@@ -433,6 +433,7 @@ function clean(s){
     if(typeof c.info!=='string')c.info=def[id]&&def[id].info||'';
     if(typeof c.link!=='string')c.link=def[id]&&def[id].link||'';
     if(typeof c.diversity!=='boolean')c.diversity=!!(def[id]&&def[id].diversity);
+    if(typeof c.techElective!=='boolean')c.techElective=!!(def[id]&&def[id].techElective);
     if(!['','DU','DG'].includes(c.div))c.div='';
     if(!seen.has(id))s.pool.push(id)});
   s.p41=!!s.p41;s.gpa=s.gpa==null?'':String(s.gpa);s.v=3;
@@ -512,9 +513,12 @@ function check(){
   const unsched=S.pool.filter(id=>S.courses[id].req);
   if(unsched.length)gIss.push({t:'w',m:unsched.length+' required course'+(unsched.length>1?'s are':' is')+' unscheduled: '+unsched.map(id=>shown(S.courses[id])).join(', ')});
   const V0={pos,iss,bad,tIss,gIss};
-  if(S.p41){const f=facts41(V0);
-    if(f.dbl.length>2)gIss.push({t:'e',m:f.dbl.length+' graduate courses double count toward the BS; the limit is 2'});
-    if(f.grads.length>4)gIss.push({t:'w',m:f.grads.length+' graduate courses taken before the MS year; at most 4 transfer'});
+  if(S.p41){const f=facts41(V0);V0.f41=f;
+    if(f.transferAll.length>4)gIss.push({t:'w',m:f.transferAll.length+' graduate courses taken before the MS year could transfer; at most 4 can'});
+    if(f.cr500>9)gIss.push({t:'e',m:f.cr500+' credits of 500-level courses count toward the MS; the limit is 9 (at least 21 credits must be 600-level)'});
+    f.bsOnly.forEach(id=>add(id,'w',S.courses[id].techElective?'Only two graduate technical electives can count toward both degrees; this one counts toward the BS only':'Graduate course filling a BS requirement that is not a technical elective: counts toward the BS only, not the MS'));
+    f.msLow.forEach(id=>add(id,'w','Below 500 level: does not count toward the MS'));
+    if(f.sumCount>2&&f.sumIdx.length)tIss[f.sumIdx[0]].push({t:'w',m:'Only two online or independent study courses are allowed in the summer before the MS year'});
   }
   return V0;
 }
@@ -541,21 +545,34 @@ function placeCheck(id,ti){
 function facts41(VV){
   const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=reg.length>6?reg[6]:-1;
   const bsTerm=i=>i>=0&&!S.terms[i].ms;
-  const ids=Object.keys(S.courses);
-  const grads=ids.filter(id=>isGrad(shown(S.courses[id]))&&bsTerm(pos[id]));
-  const dbl=grads.filter(id=>S.courses[id].bs),tr=grads.filter(id=>!S.courses[id].bs);
+  const ids=Object.keys(S.courses),C=id=>S.courses[id],lvl=id=>num(shown(C(id))),g=id=>isGrad(shown(C(id)));
+  const byTerm=(a,b)=>pos[a]-pos[b];
+  /* graduate courses taken before the MS year, earliest first */
+  const pre=ids.filter(id=>g(id)&&bsTerm(pos[id])).sort(byTerm);
+  const tech=pre.filter(id=>C(id).choice&&C(id).techElective);
+  const dbl=tech.slice(0,2);                                  /* count toward both degrees */
+  const bsOnly=pre.filter(id=>C(id).bs&&!dbl.includes(id));   /* fill a BS requirement, so they cannot also transfer */
+  const msOnly=pre.filter(id=>!C(id).bs);                     /* added courses marked as not counting toward the BS */
+  const transferAll=dbl.concat(msOnly).sort(byTerm),transfer=transferAll.slice(0,4);
+  /* MS-year terms */
   const msIds=S.terms.flatMap(t=>t.ms?t.list:[]);
-  const transferCr=crOf(grads.slice(0,4)),msCr=transferCr+crOf(msIds);
-  const late300=ids.filter(id=>{const c=S.courses[id];return locked(c)&&/^MIE\s*3\d\d/i.test(c.code)&&!(pos[id]>=0&&pos[id]<=jEnd)});
-  const bsLate=ids.filter(id=>{const c=S.courses[id];return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
-  const unsched=ids.filter(id=>{const c=S.courses[id];return c.req&&pos[id]===-1});
-  let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>S.courses[id].bs))lastBS=i});
-  return {reg,jEnd,sFall,grads,dbl,tr,msIds,transferCr,msCr,late300,bsLate,unsched,lastBS};
+  const msGrad=msIds.filter(g),msLow=msIds.filter(id=>!g(id)&&!C(id).bs);
+  const counted=transfer.concat(msGrad);
+  const cr600=crOf(counted.filter(id=>lvl(id)>=600)),cr500=crOf(counted.filter(id=>lvl(id)<600)),msCr=cr600+cr500;
+  /* the summer before the MS year: at most two online or independent study courses */
+  let firstMs=S.terms.findIndex(t=>t.ms),sumIdx=[];
+  if(firstMs>=0)for(let i=firstMs;i<S.terms.length&&S.terms[i].ms&&S.terms[i].season==='Summer';i++)sumIdx.push(i);
+  const sumCount=sumIdx.reduce((a,i)=>a+S.terms[i].list.length,0);
+  const late300=ids.filter(id=>{const c=C(id);return locked(c)&&/^MIE\s*3\d\d/i.test(c.code)&&!(pos[id]>=0&&pos[id]<=jEnd)});
+  const bsLate=ids.filter(id=>{const c=C(id);return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
+  const unsched=ids.filter(id=>{const c=C(id);return c.req&&pos[id]===-1});
+  let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>C(id).bs))lastBS=i});
+  return {reg,jEnd,sFall,pre,tech,dbl,bsOnly,msOnly,transfer,transferAll,msIds,msGrad,msLow,cr600,cr500,msCr,sumIdx,sumCount,late300,bsLate,unsched,lastBS};
 }
 function render41(){
   const sec=$('s41');sec.hidden=!S.p41;if(!S.p41)return;
   const f=facts41(V),L=labels();
-  const planOk=f.late300.length===0&&f.dbl.length<=2&&f.grads.length<=4&&f.bsLate.length===0&&f.unsched.length===0;
+  const planOk=f.late300.length===0&&f.tech.length<=2&&f.transferAll.length<=4&&f.cr500<=9&&f.msLow.length===0&&f.sumCount<=2&&f.bsLate.length===0&&f.unsched.length===0;
   const vd=$('verdict');vd.textContent=planOk?'This plan fits the 4+1 course rules.':'This plan needs the changes marked below to fit the 4+1 rules.';vd.className='verdict '+(planOk?'ok':'mid');
   const item=(ok,t,sub)=>`<li class="${ok===null?'q':ok?'y':'n'}"><b>${ok===null?'?':ok?'\u2713':'\u2717'}</b><span>${t}${sub?`<small>${sub}</small>`:''}</span></li>`;
   const codes=a=>a.map(id=>esc(shown(S.courses[id]))).join(', ');
@@ -564,13 +581,17 @@ function render41(){
   let dl='';if(f.lastBS>=0){const lb=L[f.lastBS],y=yearOf(lb);dl=S.terms[f.lastBS].season==='Fall'?`Finishing the BS in ${lb}: apply by October 1, ${y}, for a spring start.`:`Finishing the BS in ${lb}: apply by January 15, ${y}, for a fall start.`}
   $('ck41').innerHTML=[
     item(f.late300.length===0,`Required 300-level MIE courses done by ${jl}`,f.late300.length?'Later than that: '+codes(f.late300):''),
-    item(f.dbl.length<=2,`Graduate courses double counted toward the BS: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'),
-    item(f.grads.length<=4,`Graduate courses transferring to the MS: ${f.grads.length} of 4`,f.tr.length?'MS only: '+codes(f.tr):''),
+    item(f.tech.length<=2,`Graduate technical electives counting toward both degrees: ${f.dbl.length} of 2`,f.dbl.length?codes(f.dbl)+(f.bsOnly.length?'. BS only: '+codes(f.bsOnly):''):'Type a 500 or 600 level course (for example MIE 550) into a technical elective slot to use one.'),
+    item(f.transferAll.length<=4,`Graduate courses transferring to the MS: ${f.transfer.length} of 4`,f.msOnly.length?'MS only: '+codes(f.msOnly):''),
+    item(f.cr500<=9,`500-level credits counting toward the MS: ${f.cr500} (maximum 9)`,''),
+    item(f.cr600>=21?true:null,`600-level credits counting toward the MS: ${f.cr600} (minimum 21)`,f.cr600<21?'Still needed: '+(21-f.cr600)+' credits':''),
+    ...(f.msLow.length?[item(false,'MS-year courses below 500 level','Do not count toward the MS: '+codes(f.msLow))]:[]),
+    ...(f.sumCount>2?[item(false,`Summer before the MS year: ${f.sumCount} courses`,'At most two online or independent study courses')]:[]),
     item(f.bsLate.length===0&&f.unsched.length===0,'All BS requirements finish before the MS year',f.bsLate.length?'In the MS year: '+codes(f.bsLate):f.unsched.length?'Not yet scheduled: '+codes(f.unsched):''),
     item(null,`Apply during ${esc(appT)} through the Graduate School, choosing the Accelerated option, then email the MIE academic advisor.`,esc(dl))
   ].join('');
   const pct=Math.min(100,f.msCr/30*100);
-  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">The MS requires 10 graduate courses (30 credits). This counts up to 4 transferred graduate courses plus everything in the MS-year terms. See the MIE Graduate Handbook for course requirements.</p>`;
+  $('ms41').innerHTML=`<div style="font-weight:700;font-size:17px">MS credits planned: ${f.msCr} of 30</div><div class="meter"><i style="width:${pct}%"></i></div><p class="src" style="margin:0 0 10px">Counts only 500 and 600 level courses: up to 4 transferred graduate courses plus those in the MS-year terms. The MS needs 30 credits, at least 21 of them 600-level and at most 9 at the 500 level. Each MS program also has required courses; see the MIE Graduate Handbook.</p>`;
 }
 
 /* ---------- rendering ---------- */
@@ -582,7 +603,7 @@ function card(id){
   const tags=[];
   if(c.off)tags.push(`<span class="t">${c.off==='F'?'Fall':'Spring'}</span>`);
   if(c.div)tags.push(`<span class="t g">${c.div}</span>`);
-  if(isGrad(shown(c)))tags.push(`<span class="t g">${S.p41?(c.bs?'BS+MS':'MS'):'Grad'}</span>`);
+  if(isGrad(shown(c))){const f=V.f41,p=V.pos[id],tg=!S.p41||!f?'Grad':(p>=0&&S.terms[p].ms)?'MS':f.dbl.includes(id)?'BS+MS':f.msOnly.includes(id)?'MS':f.bsOnly.includes(id)?'BS only':'Grad';tags.push(`<span class="t g">${tg}</span>`)}
   if(!c.req)tags.push('<span class="t">Added</span>');
   const body=c.choice
     ?`<div class="cc">${esc(c.code)}</div><textarea class="pick" rows="1" data-pick="${esc(id)}" placeholder="Type your course" aria-label="Course chosen for ${esc(c.code)}" autocomplete="off" spellcheck="false">${esc(c.pick)}</textarea>`
@@ -675,7 +696,7 @@ function renderPanel(){
     mid=`${nameRow}
 ${c.diversity?(()=>{const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity&&V.pos[id]>=0),hu=dv.some(id=>S.courses[id].div==='DU'),hg=dv.some(id=>S.courses[id].div==='DG');
   return `<label>Diversity designation (check SPIRE for the course you chose)<select id="d-div"><option value=""${!c.div?' selected':''}>Neither DU nor DG</option><option value="DU"${c.div==='DU'?' selected':''}>DU: U.S. diversity</option><option value="DG"${c.div==='DG'?' selected':''}>DG: global diversity</option></select></label><p class="lock">Across your Social World courses: DU ${hu?'\u2713 done':'still needed'}, DG ${hg?'\u2713 done':'still needed'}.</p>`})():''}
-${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two can count toward both degrees.<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}${c.req?' disabled':''}> Counts toward the BS degree</label></div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
+${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two graduate <b>technical electives</b> can count toward both degrees. A graduate course that fills any other BS requirement counts toward the BS only.${c.req?'':`<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS (untick to count it toward the MS instead)</label>`}</div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
 <div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label></div>
 ${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(c.pre,'pre')}</div>`:''}
 ${c.co.length?`<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>`:''}`;
