@@ -109,7 +109,7 @@ select,input:not([type=checkbox]):not([type=radio]),textarea:not(.pick){border-c
 </style>
 <div class="band tools">
   <select id="major" aria-label="Major"></select>
-  <label class="lbl entryL" id="entryL" hidden>First semester: Fall <input id="entry" class="yr" type="number" inputmode="numeric" min="1990" max="2100" step="1"></label>
+  <label class="lbl entryL" id="entryL" hidden>First semester <select id="eseason" aria-label="First semester season"><option>Fall</option><option>Spring</option></select> <input id="entry" aria-label="First semester year" class="yr" type="number" inputmode="numeric" min="1990" max="2100" step="1"></label>
   <select id="cyear" aria-label="Curriculum year"></select>
   <span id="newer" class="lbl" hidden></span>
   <label class="tg p41"><input type="checkbox" id="p41"> Plan a 4+1 BS/MS</label>
@@ -317,7 +317,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 .mbox{background:var(--bg);border-radius:10px;padding:22px;width:min(580px,100%);max-height:90vh;overflow:auto}
 .mbox h2{margin:0 0 8px;font-size:24px;line-height:1.15}
 .mbox p{margin:0 0 10px;color:var(--mute);font-size:15px}
-.mEntry{display:flex;flex-direction:column;gap:4px;font-weight:600;margin:4px 0 12px}.mEntry span{font-weight:600;display:flex;align-items:center;gap:6px}.mEntry .yr{min-height:44px}
+.mEntry{display:flex;flex-direction:column;gap:4px;font-weight:600;margin:4px 0 12px}.mEntry span{font-weight:600;display:flex;align-items:center;gap:6px}.mEntry select,#eseason{min-height:40px;padding:4px 8px;border:1px solid var(--ctl);border-radius:6px;background:var(--card);font-weight:600}.mEntry select{min-height:44px}.mEntry .yr{min-height:44px}
 .mrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:flex-end}
 .mrow button{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 14px}
 .mrow .pri{background:#840028;border-color:#840028;color:#fff;font-weight:600}
@@ -380,6 +380,8 @@ const APP_REV='2026-12-21';
 const INDEX_URL='curricula/index.json';
 const ORD={Winter:0,Spring:1,Summer:2,Fall:3};
 const SEAS=['Fall','Winter','Spring','Summer'];
+function startSeason(){const t=S.terms.find(t=>t.season==='Fall'||t.season==='Spring');return t?t.season:'Fall'}
+function swapSeasons(){const m={Fall:'Spring',Spring:'Fall',Winter:'Summer',Summer:'Winter'};S.terms.forEach(t=>t.season=m[t.season])}
 const NEXT_END={Fall:'Spring',Spring:'Fall',Summer:'Fall',Winter:'Spring'};
 const NEXT_INS={Fall:'Spring',Winter:'Spring',Spring:'Summer',Summer:'Fall'};
 const LS='mie-planner-v3',LSUI='mie-planner-ui2';
@@ -575,7 +577,7 @@ function placeCheck(id,ti){
 
 /* ---------- 4+1 ---------- */
 function facts41(VV){
-  const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=reg.length>6?reg[6]:-1;
+  const pos=VV.pos,reg=regTerms(),jEnd=reg.length>5?reg[5]:(reg.length?reg[reg.length-1]:-1),sFall=(()=>{for(let k=6;k<reg.length;k++)if(S.terms[reg[k]].season==='Fall')return reg[k];return -1})();
   const bsTerm=i=>i>=0&&!S.terms[i].ms;
   const ids=Object.keys(S.courses),C=id=>S.courses[id],lvl=id=>num(shown(C(id))),g=id=>isGrad(shown(C(id)));
   const byTerm=(a,b)=>pos[a]-pos[b];
@@ -709,7 +711,7 @@ function renderPickers(){
   ys.sort((a,b)=>b.year-a.year);
   $('cyear').innerHTML=ys.map((y,i)=>`<option value="${y.year}"${y.year===S.year?' selected':''}>${esc(y.label)} curriculum${i===0&&IDX.length?' (latest)':''}</option>`).join('');
   $('cyear').hidden=!S.major;
-  if(document.activeElement!==$('entry'))$('entry').value=S.entry||S.year||'';$('entryL').hidden=!S.major;
+  if(document.activeElement!==$('entry'))$('entry').value=S.entry||S.year||'';$('eseason').value=startSeason();$('entryL').hidden=!S.major;
   const lt=latest(S.major),nw=$('newer');
   if(lt&&lt.year>S.year){nw.hidden=false;nw.textContent='A newer '+lt.label+' curriculum is available'}else nw.hidden=true;
 }
@@ -859,7 +861,7 @@ $('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&S.major)closeM
 function pickHTML(){
   const ms=majors();
   const dy=Math.max(...IDX.map(e=>e.year),0)||new Date().getFullYear();
-  return `<h2>Start your plan</h2><label class="mEntry">Your first semester at UMass<span>Fall <input id="mEntry" class="yr" type="number" inputmode="numeric" min="1990" max="2100" step="1" value="${S.entry||dy}"></span></label><p>Then pick your major. This loads the department's sample sequence for the latest curriculum year. If you started earlier, choose your curriculum year from the menu at the top; SPIRE's Academic Requirements report shows which one applies to you. Your plan is kept in this browser as you work; Save plan file makes a copy you can open on any computer.</p>
+  return `<h2>Start your plan</h2><label class="mEntry">Your first semester at UMass<span><select id="mSeason" aria-label="Your first semester at UMass, season"><option>Fall</option><option${S.major&&startSeason()==='Spring'?' selected':''}>Spring</option></select> <input id="mEntry" aria-label="Your first semester at UMass, year" class="yr" type="number" inputmode="numeric" min="1990" max="2100" step="1" value="${S.entry||dy}"></span></label><p>Then pick your major. This loads the department's sample sequence for the latest curriculum year. If you started earlier, choose your curriculum year from the menu at the top; SPIRE's Academic Requirements report shows which one applies to you. Your plan is kept in this browser as you work; Save plan file makes a copy you can open on any computer.</p>
 <div class="pick">${ms.map(m=>{const l=latest(m.major);return `<button type="button" data-act="pick" data-major="${esc(m.major)}" data-year="${l.year}">${esc(m.name)}<small>${esc(l.label)} curriculum</small></button>`}).join('')}</div>
 <div class="mrow" style="justify-content:flex-start"><button type="button" data-act="openfile">Open a saved plan file</button></div>`}
 function confirmSwitch(major,year){
@@ -869,8 +871,8 @@ function confirmSwitch(major,year){
 }
 async function startPlan(major,year){
   let d;try{d=await loadCur(major,+year)}catch(err){modal(`<h2>Could not load that curriculum</h2><p>${esc(err.message)}. Check your connection and try again.</p><div class="mrow"><button type="button" class="pri" data-act="mclose">OK</button></div>`);return}
-  const me=$('mEntry'),ent=(me&&okYear(me.value))||(S.major&&S.entry?S.entry:+year);
-  closeModal();sel=null;commit(()=>{S=fromCurriculum(d);S.entry=ent});dirty=false;showDataCheck(d);setSt(ui.remember?'New '+d.name+' plan, saved on this computer':'New '+d.name+' plan, not saved');
+  const ms=$('mSeason'),spr=ms&&ms.value==='Spring',me=$('mEntry'),ent=(me&&okYear(me.value))||(S.major&&S.entry?S.entry:+year);
+  closeModal();sel=null;commit(()=>{const keep=S.major?startSeason():null;S=fromCurriculum(d);S.entry=ent;if(spr||keep==='Spring')swapSeasons()});dirty=false;showDataCheck(d);setSt(ui.remember?'New '+d.name+' plan, saved on this computer':'New '+d.name+' plan, not saved');
 }
 
 /* ---------- events ---------- */
@@ -933,13 +935,14 @@ function buildSummary(){
   const pl=Object.keys(S.courses).filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const dn=Object.keys(S.courses).filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
-  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>Started Fall ${esc(S.entry||S.year)}. ${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
+  $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>Started ${esc(startSeason())} ${esc(S.entry||S.year)}. ${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
-${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
+${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.transfer.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
 ${xf}${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
 }
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
-$('entry').addEventListener('change',e=>{const y=okYear(e.target.value);if(!y){e.target.value=S.entry||S.year;return}if(y===S.entry)return;commit(()=>S.entry=y);say('Plan now starts in Fall '+y+'.')});
+$('entry').addEventListener('change',e=>{const y=okYear(e.target.value);if(!y){e.target.value=S.entry||S.year;return}if(y===S.entry)return;commit(()=>S.entry=y);say('Plan now starts in '+startSeason()+' '+y+'.')});
+$('eseason').addEventListener('change',e=>{if(e.target.value===startSeason())return;commit(swapSeasons);say('Plan now starts in '+startSeason()+' '+(S.entry||S.year)+'. Fall and spring terms were swapped; check the offered-term warnings.')});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
 $('p41').addEventListener('change',e=>{if(!S.major){e.target.checked=false;return}const on=e.target.checked;commit(()=>set41(on));if(on)$('s41').scrollIntoView({block:'nearest'})});
 $('remember').addEventListener('change',e=>{ui.remember=e.target.checked;saveUi();
