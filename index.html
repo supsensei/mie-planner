@@ -109,8 +109,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
     <div id="moreMenu" class="menu" hidden>
       <input type="search" id="q" placeholder="Find a course" aria-label="Find a course">
       <button type="button" data-act="openfile">Open a plan file</button>
-      <button type="button" data-act="printsum">Print advisor summary</button>
-      <button type="button" data-act="print">Print the plan board</button>
+      <button type="button" data-act="printsum">Print</button>
       <label><input type="checkbox" id="allArrows"> Show all prerequisite arrows</label>
       <label><input type="checkbox" id="remember"> Remember this plan on this computer</label>
       <button type="button" data-act="clear">Clear this plan from this computer</button>
@@ -338,7 +337,6 @@ body.sum #summary{display:block;font-size:12pt;color:#000}
   </div>
   <div>
     <p id="flowRev"></p>
-    <p><a href="https://github.com/supsensei/mie-planner">Source and change history on GitHub</a></p>
   </div>
 </footer>
 
@@ -818,7 +816,6 @@ document.addEventListener('click',e=>{
   else if(a==='pick')startPlan(t.dataset.major,+t.dataset.year);
   else if(a==='savefile')saveFile();
   else if(a==='openfile'){$('modal').hidden=true;$('fileIn').click()}
-  else if(a==='print'){sel=null;renderPanel();drawArrows();window.print()}
   else if(a==='printsum'){if(!S.major)return;buildSummary();document.body.classList.add('sum');window.print()}
   else if(a==='clear')modal(`<h2>Clear this plan from this computer?</h2><p>The plan is removed from this browser and you start over. Save a plan file first if you want to keep it.</p><div class="mrow"><button type="button" data-act="mclose">Cancel</button><button type="button" data-act="savefile">Save plan file</button><button type="button" class="pri" data-act="doclear">Clear plan</button></div>`);
   else if(a==='doclear'){try{localStorage.removeItem(LS)}catch(_){}S=emptyPlan();hist=[];fut=[];sel=null;dirty=false;$('dataErr').hidden=true;render();setSt('Plan cleared from this computer');if(IDX.length)modal(pickHTML());else closeModal()}
