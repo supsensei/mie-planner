@@ -54,7 +54,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
     <img src="logo.svg" alt="UMass Amherst Riccio College of Engineering" onerror="this.remove()">
     <div>
       <h1>MIE Curriculum Planner <span class="proto">Prototype</span></h1>
-      <p class="protoNote">Prototype for testing. Course data has not been reviewed by the department; confirm everything with your advisor.</p>
+      <p class="protoNote">Prototype for testing. Course data has not been reviewed by the department.</p>
       <p id="sub">Mechanical and Industrial Engineering</p>
       <p class="rev" id="revTop"></p>
     </div>
@@ -338,7 +338,7 @@ body.sum #summary{display:block;font-size:12pt;color:#000}
   <div>
     <p><b>MIE Curriculum Planner</b> &middot; <span id="revFoot"></span></p>
     <p>UMass Amherst Riccio College of Engineering, Department of Mechanical and Industrial Engineering.</p>
-    <p>A planning aid, not an official degree audit. Confirm your plan with your advisor and SPIRE.</p>
+    <p>A planning aid, not an official degree audit.</p>
   </div>
   <div>
     <p id="flowRev"></p>
@@ -854,7 +854,7 @@ function buildSummary(){
   $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
-${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit. Confirm with your advisor and SPIRE.</p>`;
+${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
 }
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});

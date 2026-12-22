@@ -14,7 +14,7 @@ Live page: https://supsensei.github.io/mie-planner/
 - Your plan is kept in this browser automatically. On a shared computer, use More > Clear this plan from this computer when you finish. Save plan file makes a copy you can open anywhere, or drag the file onto the page to open it.
 - More > Print prints a summary of your terms, chosen electives and open conflicts.
 
-This is a planning aid, not an official degree audit. Confirm your plan with your advisor and SPIRE.
+This is a planning aid, not an official degree audit.
 
 ## For maintainers
 
