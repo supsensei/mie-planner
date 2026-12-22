@@ -177,10 +177,14 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .poolh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:6px}.poolh h2{margin:0}
 .addC{min-height:40px;border:1px dashed var(--mute);background:var(--bg);border-radius:6px;padding:6px 14px;font-weight:600;color:var(--ink)}
 .addC:hover{border-color:var(--acc);color:var(--acc)}
-#pool{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:8px;border:2px dashed var(--line);border-radius:8px;align-content:flex-start}
-#pool .card{width:200px}
-#pool .empty{color:var(--mute);font-size:15px;align-self:center;padding:0 6px}
+#pool,#xfer{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:8px;border:2px dashed var(--line);border-radius:8px;align-content:flex-start}
+#pool .card,#xfer .card{width:200px}
+#pool .empty,#xfer .empty{color:var(--mute);font-size:15px;align-self:center;padding:0 6px}
 </style>
+<section class="band pool xfersec">
+  <div class="poolh xferh"><h2>AP and transfer credit <span id="xferCr"></span></h2></div>
+  <div id="xfer" class="drop" data-list="xfer"></div>
+</section>
 <section class="band pool">
   <div class="poolh"><h2>Unscheduled <span id="poolCr"></span></h2><button type="button" data-act="add" class="addC">+ Add a course</button></div>
   <div id="pool" class="drop" data-list="pool"></div>
@@ -209,7 +213,7 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 .term .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));min-height:70px}
 .term.sess .list{min-height:60px}
 .addT{flex:none;min-height:56px}
-#pool .card,#pool .ph{width:calc(50% - 4px)}
+#pool .card,#pool .ph,#xfer .card,#xfer .ph{width:calc(50% - 4px)}
 }
 .term header button{border:1px solid var(--line);background:var(--card);border-radius:5px;width:32px;height:32px;padding:0;font-size:18px;line-height:1}
 .term .list{flex:1;display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;min-height:140px}
@@ -252,7 +256,11 @@ h1,h2.serif,#s41 h2,.mbox h2{font-family:Lora,Georgia,"Times New Roman",serif}
 @keyframes flash{0%,40%{box-shadow:0 0 0 6px var(--warnbd)}100%{box-shadow:0 0 0 0 transparent}}
 .card.ghost{position:fixed;z-index:50;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.25);transform:rotate(1.5deg);cursor:grabbing;margin:0}
 .ph{border:2px dashed var(--acc);border-radius:7px;background:transparent;flex:none}
-#pool .ph{width:200px}
+#pool .ph,#xfer .ph{width:200px}
+#xfer{border-color:var(--ok,#44693d);border-style:solid;border-width:1px}
+#xfer .card .ck{display:none}
+#xfer .card{padding-left:10px}
+.xferh{margin-top:4px}
 body.dragging,body.dragging *{cursor:grabbing!important}
 </style>
 
@@ -402,7 +410,7 @@ function fromCurriculum(d){
   d.courses.forEach(c=>courses[c.id]={code:c.code,title:c.title,cr:+c.credits||0,off:c.offered||'',pre:[...(c.prereqs||[])],co:[...(c.coreqs||[])],note:c.note||'',
     done:false,bs:true,req:true,choice:!!c.choice,pick:'',options:Array.isArray(c.options)?[...c.options]:[],info:c.info||'',link:c.link||'',diversity:!!c.diversity,div:'',techElective:!!c.techElective});
   return {v:3,major:d.major,year:d.year,cur:{name:d.name,label:d.label,rev:d.flowchartRevised,total:d.totalCredits,excl:d.exclusive||[]},
-    courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],p41:false,gpa:'',savedAt:0};
+    courses,terms:d.sequence.map((l,i)=>({id:'t'+(i+1),season:i%2?'Spring':'Fall',list:l.filter(id=>courses[id]),ms:false})),pool:[],xfer:[],p41:false,gpa:'',savedAt:0};
 }
 function showDataCheck(d){
   const box=$('dataErr'),v=d&&d._check;
@@ -425,6 +433,8 @@ function clean(s){
   const seen=new Set();
   const keep=id=>s.courses[id]&&!seen.has(id)&&seen.add(id);
   s.terms.forEach(t=>{t.list=t.list.filter(keep);if(!t.id)t.id=tid();t.ms=!!t.ms});
+  if(!Array.isArray(s.xfer))s.xfer=[];
+  s.xfer=s.xfer.filter(keep);s.xfer.forEach(id=>s.courses[id].done=true);
   s.pool=s.pool.filter(keep);
   Object.keys(s.courses).forEach(id=>{const c=s.courses[id];
     c.pre=(c.pre||[]).filter(p=>s.courses[p]&&p!==id);c.co=(c.co||[]).filter(p=>s.courses[p]&&p!==id);c.cr=+c.cr||0;
@@ -466,10 +476,11 @@ addEventListener('beforeunload',e=>{if(dirty&&!ui.remember){e.preventDefault();e
 function commit(fn){hist.push(JSON.stringify(S));if(hist.length>80)hist.shift();fut=[];fn();S.savedAt=Date.now();render();save()}
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());S.savedAt=Date.now();if(sel&&!S.courses[sel])sel=null;render();save()}
-function where(id){if(S.pool.includes(id))return S.pool;for(const t of S.terms)if(t.list.includes(id))return t.list;return null}
+function where(id){if(S.pool.includes(id))return S.pool;if(S.xfer.includes(id))return S.xfer;for(const t of S.terms)if(t.list.includes(id))return t.list;return null}
 function moveTo(id,listId,idx){
   const from=where(id);if(from)from.splice(from.indexOf(id),1);
-  const to=listId==='pool'?S.pool:(S.terms.find(t=>t.id===listId)||{}).list;if(!to)return;
+  const to=listId==='pool'?S.pool:listId==='xfer'?S.xfer:(S.terms.find(t=>t.id===listId)||{}).list;if(!to)return;
+  if(from!==to&&(from===S.xfer||to===S.xfer))S.courses[id].done=to===S.xfer;
   if(idx==null||idx>to.length)idx=to.length;to.splice(idx,0,id);
 }
 function labels(){let y=+S.year||new Date().getFullYear(),prev=null;return S.terms.map(t=>{const o=ORD[t.season];if(prev!==null&&o<=prev)y++;prev=o;return t.season+' '+y})}
@@ -486,7 +497,7 @@ function set41(on){
 /* ---------- validation of the plan ---------- */
 function regTerms(){const r=[];S.terms.forEach((t,i)=>{if(!t.ms&&(t.season==='Fall'||t.season==='Spring'))r.push(i)});return r}
 function check(){
-  const pos={};S.pool.forEach(id=>pos[id]=-1);S.terms.forEach((t,i)=>t.list.forEach(id=>pos[id]=i));
+  const pos={};S.pool.forEach(id=>pos[id]=-1);S.xfer.forEach(id=>pos[id]=-2);S.terms.forEach((t,i)=>t.list.forEach(id=>pos[id]=i));
   const iss={},bad=new Set(),tIss=S.terms.map(()=>[]),gIss=[];
   const add=(id,t,m)=>(iss[id]=iss[id]||[]).push({t,m});
   for(const id of Object.keys(S.courses)){
@@ -495,7 +506,7 @@ function check(){
     if(S.p41&&S.terms[ti].ms&&c.bs&&!c.done)add(id,'e','BS requirement placed in the MS year; the BS must be finished first');
     if(c.done)continue;
     const chk=(p,co)=>{
-      const pc=S.courses[p];if(!pc)return;const pt=pos[p];
+      const pc=S.courses[p];if(!pc)return;const pt=pos[p];if(pt===-2)return;
       if(pt===undefined||pt<0){add(id,'e','Needs '+shown(pc)+(co?' (or concurrently)':'')+', which is not scheduled');bad.add(p+'>'+id);return}
       if(co?pt>ti:pt>=ti){add(id,'e',co?shown(pc)+' must be taken the same term or earlier':shown(pc)+' must be completed in an earlier term');bad.add(p+'>'+id)}
     };
@@ -512,7 +523,7 @@ function check(){
   });
   const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity);
   if(dv.length&&dv.every(id=>S.courses[id].pick.trim()||S.courses[id].done)){
-    const on=k=>dv.some(id=>S.courses[id].div===k&&pos[id]>=0);
+    const on=k=>dv.some(id=>S.courses[id].div===k&&(pos[id]>=0||pos[id]===-2));
     if(!on('DU'))gIss.push({t:'w',m:'Your plan has no Social World course marked DU (U.S. diversity) yet. You need one.'});
     if(!on('DG'))gIss.push({t:'w',m:'Your plan has no Social World course marked DG (global diversity) yet. You need one.'});
   }
@@ -531,7 +542,7 @@ function check(){
 function placeCheck(id,ti){
   const c=S.courses[id],pos=V.pos,e=[],w=[];
   for(const [arr,co] of [[c.pre,false],[c.co,true]])for(const p of arr){
-    const pc=S.courses[p];if(!pc)continue;const pt=pos[p];
+    const pc=S.courses[p];if(!pc)continue;const pt=pos[p];if(pt===-2)continue;
     if(pt===undefined||pt<0)e.push(shown(pc)+' not scheduled');
     else if(co?pt>ti:pt>=ti)e.push('Needs '+shown(pc)+' first');
   }
@@ -569,7 +580,7 @@ function facts41(VV){
   let firstMs=S.terms.findIndex(t=>t.ms),sumIdx=[];
   if(firstMs>=0)for(let i=firstMs;i<S.terms.length&&S.terms[i].ms&&S.terms[i].season==='Summer';i++)sumIdx.push(i);
   const sumCount=sumIdx.reduce((a,i)=>a+S.terms[i].list.length,0);
-  const late300=ids.filter(id=>{const c=C(id);return locked(c)&&/^MIE\s*3\d\d/i.test(c.code)&&!(pos[id]>=0&&pos[id]<=jEnd)});
+  const late300=ids.filter(id=>{const c=C(id);return locked(c)&&/^MIE\s*3\d\d/i.test(c.code)&&!(pos[id]===-2||pos[id]>=0&&pos[id]<=jEnd)});
   const bsLate=ids.filter(id=>{const c=C(id);return c.bs&&!c.done&&pos[id]>=0&&S.terms[pos[id]].ms});
   const unsched=ids.filter(id=>{const c=C(id);return c.req&&pos[id]===-1});
   let lastBS=-1;S.terms.forEach((t,i)=>{if(!t.ms&&t.list.some(id=>C(id).bs))lastBS=i});
@@ -626,6 +637,8 @@ function fitPicks(root){(root||document).querySelectorAll('textarea.pick').forEa
 function renderBoard(){
   V=check();
   const L=labels();
+  $('xfer').innerHTML=S.xfer.length?S.xfer.map(card).join(''):'<span class="empty">Drag courses here that you already have credit for from AP, IB, or another school. They count as completed.</span>';
+  $('xferCr').textContent=S.xfer.length?`${S.xfer.length} course${S.xfer.length>1?'s':''}, ${crOf(S.xfer)} cr, counted as completed`:'Counts as completed';
   $('pool').innerHTML=S.pool.length?S.pool.map(card).join(''):'<span class="empty">Nothing unscheduled. Drag a course here to take it off the plan.</span>';
   $('poolCr').textContent=S.pool.length?`${S.pool.length} course${S.pool.length>1?'s':''}, ${crOf(S.pool)} cr, not counted`:'Courses here do not count';
   const bin=$('bin'),svg=$('arrows');
@@ -648,7 +661,7 @@ ${canAdd?`<button type="button" class="addS" data-sess="${i}" title="Insert a ${
 function renderStats(){
   const pos=V.pos,ids=Object.keys(S.courses);
   const tot=+S.cur.total||0;
-  const inBS=id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms};
+  const inBS=id=>{const c=S.courses[id];return c.bs&&(pos[id]===-2||pos[id]>=0&&!S.terms[pos[id]].ms)};
   const pl=ids.filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const dn=ids.filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   $('sub').textContent=S.major?`${S.cur.name} curriculum, ${S.cur.label}${S.cur.rev?' (department flowchart revised '+fmtDate(S.cur.rev)+')':''}`:'Choose a major to start';
@@ -692,9 +705,9 @@ function renderPanel(){
   const p=$('panel');
   if(!sel||!S.courses[sel]){p.hidden=true;document.body.classList.remove('open');return}
   p.hidden=false;document.body.classList.add('open');
-  const c=S.courses[sel],L=labels(),cur=where(sel)===S.pool?'pool':(S.terms.find(t=>t.list.includes(sel))||{}).id,is=V.iss[sel]||[];
+  const c=S.courses[sel],L=labels(),cur=where(sel)===S.pool?'pool':where(sel)===S.xfer?'xfer':(S.terms.find(t=>t.list.includes(sel))||{}).id,is=V.iss[sel]||[];
   const lk=locked(c),offTxt={'':'Fall and spring',F:'Fall only',S:'Spring only'}[c.off];
-  const termSel=`<label class="mv">Move to<select id="d-term"><option value="pool"${cur==='pool'?' selected':''}>Unscheduled (not counted)</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label>`;
+  const termSel=`<label class="mv">Move to<select id="d-term"><option value="xfer"${cur==='xfer'?' selected':''}>AP or transfer credit</option><option value="pool"${cur==='pool'?' selected':''}>Unscheduled (not counted)</option>${S.terms.map((t,i)=>`<option value="${t.id}"${cur===t.id?' selected':''}>${esc(L[i])}${t.ms?' (MS)':''}</option>`).join('')}</select></label>`;
   let mid;
   if(lk){
     mid=`<div class="ro"><b>Title</b>${esc(c.title)}</div><div class="f2"><div class="ro"><b>Credits</b>${esc(c.cr)}</div><div class="ro"><b>Offered</b>${offTxt}</div></div>
@@ -706,7 +719,7 @@ function renderPanel(){
       ?`<div class="ro"><b>Requirement</b>${esc(c.title)}</div><div class="f2"><label>Course you chose<input id="d-pick" value="${esc(c.pick)}" placeholder="e.g. MIE 597" autocomplete="off"${c.options.length?` list="dlp-${esc(sel)}"`:''}></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div>${c.options.length?`<datalist id="dlp-${esc(sel)}">${c.options.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`
       :`<div class="f2"><label>Course code<input id="d-code" value="${esc(c.code)}" autocomplete="off"></label><label>Credits<input id="d-cr" type="number" min="0" max="12" step="1" value="${esc(c.cr)}"></label></div><label>Title<input id="d-title" value="${esc(c.title)}" autocomplete="off"></label>`;
     mid=`${nameRow}
-${c.diversity?(()=>{const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity&&V.pos[id]>=0),hu=dv.some(id=>S.courses[id].div==='DU'),hg=dv.some(id=>S.courses[id].div==='DG');
+${c.diversity?(()=>{const dv=Object.keys(S.courses).filter(id=>S.courses[id].diversity&&(V.pos[id]>=0||V.pos[id]===-2)),hu=dv.some(id=>S.courses[id].div==='DU'),hg=dv.some(id=>S.courses[id].div==='DG');
   return `<label>Diversity designation (check SPIRE for the course you chose)<select id="d-div"><option value=""${!c.div?' selected':''}>Neither DU nor DG</option><option value="DU"${c.div==='DU'?' selected':''}>DU: U.S. diversity</option><option value="DG"${c.div==='DG'?' selected':''}>DG: global diversity</option></select></label><p class="lock">Your plan so far: DU ${hu?'\u2713':'still needed'}, DG ${hg?'\u2713':'still needed'}. Official status is in SPIRE's Academic Requirements report.</p>`})():''}
 ${isGrad(shown(c))?`<div class="gnote">Graduate-level course. In a 4+1 plan, up to two graduate <b>technical electives</b> can count toward both degrees. A graduate course that fills any other BS requirement counts toward the BS only.${c.req?'':`<label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS (untick to count it toward the MS instead)</label>`}</div>`:(!c.req?`<div class="gnote"><label class="dn"><input type="checkbox" id="d-bs"${c.bs?' checked':''}> Counts toward the BS degree</label></div>`:'')}
 <div class="f2"><label>Offered<select id="d-off"><option value=""${!c.off?' selected':''}>Fall and spring</option><option value="F"${c.off==='F'?' selected':''}>Fall only</option><option value="S"${c.off==='S'?' selected':''}>Spring only</option></select></label></div>
@@ -714,7 +727,7 @@ ${c.pre.length?`<h3>Prerequisites (earlier term)</h3><div class="chips">${chips(
 ${c.co.length?`<h3>Concurrent allowed (same term or earlier)</h3><div class="chips">${chips(c.co,'co')}</div>`:''}`;
   }
   p.innerHTML=`<div class="ph2"><h2 id="pTitle">${esc(shown(c))}</h2><button type="button" class="x" data-act="close" aria-label="Close">&times;</button></div>
-<label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>
+${cur==='xfer'?'<p class="dn">Completed: AP or transfer credit</p>':`<label class="dn"><input type="checkbox" id="d-done"${c.done?' checked':''}> Completed</label>`}
 ${termSel}
 ${c.info||c.link?`<div class="info">${esc(c.info)}${c.link&&/^https:\/\//.test(c.link)?`${c.info?'<br>':''}<a href="${esc(c.link)}" target="_blank" rel="noopener">${/gened/.test(c.link)?'Gen-ed requirements':'Approved course list'}</a>`:''}</div>`:''}
 ${is.length?`<ul class="pis">${is.map(x=>`<li class="${x.t}">${esc(x.m)}</li>`).join('')}</ul>`:''}
@@ -770,7 +783,7 @@ function startDrag(){
 }
 function hit(){
   const el=document.elementFromPoint(drag.x,drag.y);const dz=el&&el.closest('.drop');if(!dz)return;
-  const isPool=dz.dataset.list==='pool';
+  const isPool=dz.dataset.list==='pool'||dz.dataset.list==='xfer';
   const cards=[...dz.querySelectorAll('.card')].filter(c=>c!==drag.el);
   let before=null;
   for(const c of cards){const r=c.getBoundingClientRect();
@@ -792,7 +805,7 @@ function endDrag(ok){
   const dz=d.ph.parentNode;const listId=dz&&dz.dataset.list;
   let i=0;if(dz)for(const n of dz.children){if(n===d.ph)break;if(n.classList.contains('card')&&n!==d.el)i++}
   if(!listId){render();return}
-  const from=where(d.id),fromId=from===S.pool?'pool':(S.terms.find(t=>t.list===from)||{}).id,oldIdx=from?from.indexOf(d.id):-1;
+  const from=where(d.id),fromId=from===S.pool?'pool':from===S.xfer?'xfer':(S.terms.find(t=>t.list===from)||{}).id,oldIdx=from?from.indexOf(d.id):-1;
   if(fromId===listId&&i===oldIdx){render();return}
   if(!ui.tip){ui.tip=true;saveUi()}
   commit(()=>moveTo(d.id,listId,i));
@@ -888,16 +901,17 @@ function buildSummary(){
   const L=labels(),pos=V.pos,row=id=>{const c=S.courses[id];return `<tr><td>${c.done?'&#10003;':''}</td><td>${esc(shown(c))}${c.div?' ('+c.div+')':''}</td><td>${esc(c.choice?(c.pick?c.title:c.title+' (not chosen yet)'):c.title)}</td><td>${esc(c.cr)}</td></tr>`};
   const head='<colgroup><col style="width:9%"><col style="width:24%"><col><col style="width:7%"></colgroup><tr><th>Done</th><th>Course</th><th>Title or requirement</th><th>Cr</th></tr>';
   const terms=S.terms.map((t,i)=>t.list.length?`<div class="t"><h2>${esc(L[i])}${t.ms?' (MS year)':''}, ${termCr(t)} credits</h2><table>${head}${t.list.map(row).join('')}</table></div>`:'').join('');
+  const xf=S.xfer.length?`<div class="t"><h2>AP and transfer credit, ${crOf(S.xfer)} credits</h2><table>${head}${S.xfer.map(row).join('')}</table></div>`:'';
   const un=S.pool.length?`<div class="t"><h2>Unscheduled (not counted)</h2><table>${head}${S.pool.map(row).join('')}</table></div>`:'';
   const list=[];S.terms.forEach((t,i)=>{t.list.forEach(id=>(V.iss[id]||[]).forEach(x=>list.push(`${esc(shown(S.courses[id]))} (${esc(L[i])}): ${esc(x.m)}`)));V.tIss[i].forEach(x=>list.push(`${esc(L[i])}: ${esc(x.m)}`))});V.gIss.forEach(x=>list.push(esc(x.m)));
-  const inBS=id=>{const c=S.courses[id];return c.bs&&pos[id]>=0&&!S.terms[pos[id]].ms};
+  const inBS=id=>{const c=S.courses[id];return c.bs&&(pos[id]===-2||pos[id]>=0&&!S.terms[pos[id]].ms)};
   const pl=Object.keys(S.courses).filter(inBS).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const dn=Object.keys(S.courses).filter(id=>inBS(id)&&S.courses[id].done).reduce((a,id)=>a+(+S.courses[id].cr||0),0);
   const f41=S.p41?facts41(V):null;
   $('summary').innerHTML=`<h1>${esc(S.cur.name)} plan (prototype)</h1><p>${esc(S.cur.label)} curriculum. Printed ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})}. ${dn} of ${esc(S.cur.total)} credits completed; ${pl} planned.${S.p41?' Includes a 4+1 BS/MS plan.':''}</p>
 <h2>Conflicts and warnings</h2>${list.length?`<ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>None.</p>'}
 ${f41?`<h2>4+1 summary</h2><p>Graduate courses counted toward both degrees: ${f41.dbl.length} of 2. Transferring to the MS: ${f41.grads.length} of 4. MS credits planned: ${f41.msCr} of 30.</p>`:''}
-${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
+${xf}${terms}${un}<p style="margin-top:10pt">Planning aid, not an official degree audit.</p>`;
 }
 $('major').addEventListener('change',e=>{const m=e.target.value;if(!m||m===S.major)return;const l=latest(m);if(l)confirmSwitch(m,l.year)});
 $('cyear').addEventListener('change',e=>{const y=+e.target.value;if(y===S.year)return;confirmSwitch(S.major,y)});
@@ -957,7 +971,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- start ---------- */
-function emptyPlan(){return {v:3,major:'',year:new Date().getFullYear(),cur:{name:'',label:'',rev:'',total:0,excl:[]},courses:{},terms:[],pool:[],p41:false,gpa:'',savedAt:0}}
+function emptyPlan(){return {v:3,major:'',year:new Date().getFullYear(),cur:{name:'',label:'',rev:'',total:0,excl:[]},courses:{},terms:[],pool:[],xfer:[],p41:false,gpa:'',savedAt:0}}
 {const [y,m,d]=APP_REV.split('-').map(Number);const txt='App last revised '+new Date(y,m-1,d).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
  $('revTop').textContent=txt;$('revFoot').textContent=txt;}
 S=emptyPlan();render();
